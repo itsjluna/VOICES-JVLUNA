@@ -1,16 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import {
-  FaChevronLeft,
-  FaChevronRight,
-  FaExternalLinkAlt,
-  FaCodeBranch,
-  FaTimes
-} from 'react-icons/fa';
+import { FaTimes } from 'react-icons/fa';
 import api from '../../api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import BackButton from '../BackButton';
+import DevCurvedScreen from './DevCurvedScreen';
 import DevDitherTransition from './DevDitherTransition';
 import './DevView.css';
 
@@ -101,50 +96,6 @@ function buildSlideCommand(slide, language) {
   return `./open "${slugifyTitle(title)}"`;
 }
 
-/**
- * Generates a mathematically symmetrical concave (pincushion) SVG displacement map.
- * Red channel = horizontal pull inward at middle height (dx = nx * (1 - ny^2))
- * Green channel = vertical pull inward at middle width (dy = ny * (1 - nx^2))
- * Corners remain anchored outward while all four edges bow symmetrically inward.
- */
-function createConcaveDisplacementDataUrl(size = 256) {
-  if (typeof document === 'undefined') return '';
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  const img = ctx.createImageData(size, size);
-  const data = img.data;
-  const half = (size - 1) / 2;
-
-  for (let y = 0; y < size; y++) {
-    const ny = (y - half) / half; // -1..1
-    const ny2 = ny * ny;
-    for (let x = 0; x < size; x++) {
-      const nx = (x - half) / half; // -1..1
-      const nx2 = nx * nx;
-
-      // Symmetrical concave pincushion warp
-      const dx = nx * (1 - ny2);
-      const dy = ny * (1 - nx2);
-
-      const r = Math.max(0, Math.min(255, Math.round(127.5 + dx * 127.5)));
-      const g = Math.max(0, Math.min(255, Math.round(127.5 + dy * 127.5)));
-
-      const idx = (y * size + x) * 4;
-      data[idx] = r;
-      data[idx + 1] = g;
-      data[idx + 2] = 128;
-      data[idx + 3] = 255;
-    }
-  }
-
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
 export default function DevView() {
   const { language } = useLanguage();
 
@@ -172,53 +123,6 @@ export default function DevView() {
   const [lightboxImage, setLightboxImage] = useState(null);
   const [transitionSeq, setTransitionSeq] = useState(0);
   const [transitionDir, setTransitionDir] = useState(1);
-  const warpedLayerRef = useRef(null);
-  const scrollCanvasRef = useRef(null);
-  const [warpDims, setWarpDims] = useState(() => {
-    if (typeof window === 'undefined') return { w: 1540, h: 860, scale: 36 };
-    const isMobile = window.innerWidth <= 960;
-    const w = Math.round(window.innerWidth * (isMobile ? 1 : 1.07));
-    const h = Math.round(window.innerHeight * (isMobile ? 1 : 1.07) - 80);
-    return {
-      w,
-      h,
-      scale: isMobile ? Math.max(28, Math.round(Math.min(w, h) * 0.08)) : 36
-    };
-  });
-
-  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges
-  const displacementMapUrl = useMemo(() => createConcaveDisplacementDataUrl(512), []);
-
-  useEffect(() => {
-    const el = warpedLayerRef.current;
-    if (!el) return;
-
-    const syncWarpDims = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const isMobile = window.innerWidth <= 960;
-        const w = Math.round(rect.width);
-        const h = Math.round(rect.height);
-        setWarpDims({
-          w,
-          h,
-          scale: isMobile ? Math.max(28, Math.round(Math.min(w, h) * 0.08)) : 36
-        });
-      }
-    };
-
-    syncWarpDims();
-    let ro;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(syncWarpDims);
-      ro.observe(el);
-    }
-    window.addEventListener('resize', syncWarpDims);
-    return () => {
-      if (ro) ro.disconnect();
-      window.removeEventListener('resize', syncWarpDims);
-    };
-  }, []);
 
   // Typewriting command + title animation state
   const [typedCommand, setTypedCommand] = useState('');
@@ -272,9 +176,6 @@ export default function DevView() {
 
       setActiveIndex(targetIdx);
       activeSlideIndexRef.current = targetIdx;
-      if (scrollCanvasRef.current) {
-        scrollCanvasRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-      }
       setTypedCommand('');
       setTypedTitle('');
       setContentVisible(false);
@@ -417,248 +318,67 @@ export default function DevView() {
         '--term-rgb': effectiveRgb
       }}
     >
-      {/* Mathematical Concave Pincushion Displacement Filter applied to whole view */}
-      <svg
-        className="dev-svg-defs"
-        xmlns="http://www.w3.org/2000/svg"
-        xmlnsXlink="http://www.w3.org/1999/xlink"
-        aria-hidden="true"
-      >
-        <defs>
-          <filter
-            id="dev-concave-warp"
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            filterUnits="objectBoundingBox"
-            primitiveUnits="userSpaceOnUse"
-            colorInterpolationFilters="sRGB"
-          >
-            {displacementMapUrl && (
-              <>
-                <feImage
-                  href={displacementMapUrl}
-                  xlinkHref={displacementMapUrl}
-                  x="0"
-                  y="0"
-                  width={warpDims.w}
-                  height={warpDims.h}
-                  preserveAspectRatio="none"
-                  result="concaveMap"
-                />
-                <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="concaveMap"
-                  scale={warpDims.scale}
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-                />
-              </>
-            )}
-          </filter>
-        </defs>
-      </svg>
-
-      {/* Overscanned Curved Concave Screen Shell (borderless, morphs full view) */}
-      <div className="concave-screen-shell">
-        {/* Unwarped top interactive bar so Back button and square color tiles click with pinpoint accuracy */}
-        <header className="dev-header">
-          <div className="dev-header-left">
-            <BackButton
-              className="dev-back-button"
-              style={{ marginTop: 0, marginBottom: 0 }}
-            />
-            <span className="dev-host-path">violet@paths:~/dev</span>
-          </div>
-
-          <div className="dev-color-controls" role="group" aria-label="Terminal text color">
-            {PRESET_COLORS.map((preset) => {
-              const isActive = effectiveColor.toLowerCase() === preset.hex.toLowerCase();
-              return (
-                <button
-                  key={preset.hex}
-                  type="button"
-                  className={`dev-color-tile ${isActive ? 'active' : ''}`}
-                  style={{ backgroundColor: preset.hex, color: preset.hex }}
-                  title={preset.name}
-                  aria-label={`Set terminal color to ${preset.name}`}
-                  onClick={() => handleSelectColor(preset.hex)}
-                />
-              );
-            })}
-            <label className="dev-color-custom" title="Custom terminal color">
-              <span>{effectiveColor.toUpperCase()}</span>
-              <input
-                type="color"
-                className="dev-color-native"
-                value={effectiveColor}
-                onChange={(e) => handleSelectColor(e.target.value)}
-                aria-label="Custom terminal color picker"
-              />
-            </label>
-          </div>
-        </header>
-
-        {/* Content layer morphed by the symmetrical concave warp */}
-        <div ref={warpedLayerRef} className="concave-warped-layer">
-          <div ref={scrollCanvasRef} className="dev-terminal-canvas">
-            {/* Unified Minimal Terminal Body */}
-            {isLoading ? (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', opacity: 0.75 }}>
-                <span>
-                  {language === 'EN' ? '$ loading dev...' : '$ cargando dev...'}
-                  <span className="dev-cursor" />
-                </span>
-              </div>
-            ) : (
-              <main className="dev-body">
-                {/* Area 1: Terminal Prompt & Animated Project Title */}
-                <section className="dev-head-area" aria-live="polite">
-                  <div className="dev-prompt-block">
-                    <div className="dev-prompt-active">
-                      <span className="dev-prompt-prefix">violet@paths:~/dev$</span>
-                      <span className="dev-cmd-typed">
-                        {typedCommand}
-                        {animPhase === 'typing-cmd' && <span className="dev-cursor typing" />}
-                      </span>
-                    </div>
-                  </div>
-
-                  <h1 className="dev-slide-title">
-                    {typedTitle || (animPhase === 'idle' ? activeTitle : '\u00A0')}
-                    {animPhase !== 'typing-cmd' && (
-                      <span className={`dev-cursor ${animPhase === 'typing-title' ? 'typing' : ''}`} />
-                    )}
-                  </h1>
-                </section>
-
-                {/* Area 2: Stack/Year, Brief, Links (desktop live + source), and Minimal Pager */}
-                <section className="dev-details-area">
-                  <AnimatePresence mode="wait">
-                    {contentVisible && (
-                      <motion.div
-                        key={`${currentSlide._id}-${language}`}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.22, ease: 'easeOut' }}
-                        style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
-                      >
-                        {metaParts && <div className="dev-meta-line">{metaParts}</div>}
-
-                        <div className="dev-description">
-                          {activeDescription ||
-                            (language === 'EN'
-                              ? 'Add a brief description for this project in /admin.'
-                              : 'Agrega una breve descripción de este proyecto en /admin.')}
-                        </div>
-
-                        {(currentSlide.liveUrl || currentSlide.repoUrl) && (
-                          <div className="dev-links">
-                            {currentSlide.liveUrl && (
-                              <a
-                                href={currentSlide.liveUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="dev-link-item dev-link-primary dev-desktop-live-link"
-                              >
-                                <FaExternalLinkAlt size={10} />
-                                <span>{language === 'EN' ? 'live' : 'ver app'}</span>
-                              </a>
-                            )}
-                            {currentSlide.repoUrl && (
-                              <a
-                                href={currentSlide.repoUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="dev-link-item"
-                              >
-                                <FaCodeBranch size={11} />
-                                <span>{language === 'EN' ? 'source' : 'código'}</span>
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* Minimal Navigation: Only Arrows & Slide Number Indicator */}
-                  <div className="dev-pager" aria-label="Slide navigation">
-                    <button
-                      type="button"
-                      className="dev-arrow-btn"
-                      onClick={handlePrevSlide}
-                      aria-label="Previous slide"
-                    >
-                      <FaChevronLeft size={12} />
-                    </button>
-                    <span className="dev-slide-count">{slideCounter}</span>
-                    <button
-                      type="button"
-                      className="dev-arrow-btn"
-                      onClick={handleNextSlide}
-                      aria-label="Next slide"
-                    >
-                      <FaChevronRight size={12} />
-                    </button>
-                  </div>
-                </section>
-
-                {/* Area 3: Screenshot Space (with mobile-only floating live/ver app button) */}
-                <section className="dev-media-area">
-                  <div className={`dev-media-slot ${currentSlide.image ? 'has-image' : 'empty'}`}>
-                    <AnimatePresence mode="wait">
-                      {contentVisible && (
-                        <motion.div
-                          key={`img-${currentSlide._id}`}
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.25 }}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
-                        >
-                          {currentSlide.image ? (
-                            <img
-                              src={currentSlide.image}
-                              alt={activeTitle}
-                              className="dev-screenshot-img"
-                              onClick={() => setLightboxImage(currentSlide.image)}
-                            />
-                          ) : (
-                            <span className="dev-empty-label">
-                              {language === 'EN' ? '[ screenshot ]' : '[ captura ]'}
-                            </span>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    {contentVisible && currentSlide.liveUrl && (
-                      <a
-                        href={currentSlide.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="dev-link-item dev-link-primary dev-mobile-live-fab"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <FaExternalLinkAlt size={10} />
-                        <span>{language === 'EN' ? 'live' : 'ver app'}</span>
-                      </a>
-                    )}
-                  </div>
-                </section>
-              </main>
-            )}
-          </div>
+      {/* Top interactive bar (BackButton + square color selector tiles + native hex picker) */}
+      <header className="dev-header">
+        <div className="dev-header-left">
+          <BackButton
+            className="dev-back-button"
+            style={{ marginTop: 0, marginBottom: 0 }}
+          />
+          <span className="dev-host-path">violet@paths:~/dev</span>
         </div>
+
+        <div className="dev-color-controls" role="group" aria-label="Terminal text color">
+          {PRESET_COLORS.map((preset) => {
+            const isActive = effectiveColor.toLowerCase() === preset.hex.toLowerCase();
+            return (
+              <button
+                key={preset.hex}
+                type="button"
+                className={`dev-color-tile ${isActive ? 'active' : ''}`}
+                style={{ backgroundColor: preset.hex, color: preset.hex }}
+                title={preset.name}
+                aria-label={`Set terminal color to ${preset.name}`}
+                onClick={() => handleSelectColor(preset.hex)}
+              />
+            );
+          })}
+          <label className="dev-color-custom" title="Custom terminal color">
+            <span>{effectiveColor.toUpperCase()}</span>
+            <input
+              type="color"
+              className="dev-color-native"
+              value={effectiveColor}
+              onChange={(e) => handleSelectColor(e.target.value)}
+              aria-label="Custom terminal color picker"
+            />
+          </label>
+        </div>
+      </header>
+
+      {/* Cross-browser WebGL Concave Curved Terminal Screen (identical curvature on desktop & mobile) */}
+      <div className="dev-canvas-stage">
+        <DevCurvedScreen
+          isLoading={isLoading}
+          language={language}
+          typedCommand={typedCommand}
+          typedTitle={typedTitle}
+          activeTitle={activeTitle}
+          animPhase={animPhase}
+          contentVisible={contentVisible}
+          metaParts={metaParts}
+          description={activeDescription}
+          liveUrl={currentSlide.liveUrl}
+          repoUrl={currentSlide.repoUrl}
+          imageUrl={currentSlide.image}
+          slideCounter={slideCounter}
+          termColor={effectiveColor}
+          termRgb={effectiveRgb}
+          slideKey={`${currentSlide._id || safeIndex}-${safeIndex}`}
+          onPrevSlide={handlePrevSlide}
+          onNextSlide={handleNextSlide}
+          onZoomImage={(url) => setLightboxImage(url)}
+        />
 
         {/* On-demand Radial Bayer 8x8 Dither Transition Canvas (recycled from HydroTopologyCanvas) */}
         <DevDitherTransition
@@ -666,12 +386,12 @@ export default function DevView() {
           direction={transitionDir}
           rgbString={effectiveRgb}
         />
+      </div>
 
-        {/* Subtle Optical Concave Depth Vignette (no visible curved borders) */}
-        <div className="concave-depth-vignette" aria-hidden="true" />
-
-        {/* Clean Noise Texture */}
-        <div className="dev-noise-layer" aria-hidden="true" />
+      {/* Screen-reader accessible mirror */}
+      <div className="dev-sr-only" aria-live="polite">
+        <h1>{activeTitle}</h1>
+        <p>{activeDescription}</p>
       </div>
 
       {/* Unwarped Fullscreen Lightbox for Inspecting Screenshots */}
