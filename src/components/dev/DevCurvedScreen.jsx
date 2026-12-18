@@ -6,8 +6,8 @@ import { PERF_LITE } from '../../perf';
  * Uses the exact symmetrical concave inverse projection shader from CurvedHeroCanvas.jsx
  * so the curvature renders identically across desktop and mobile browsers (including iOS Safari).
  */
-const CONCAVE_STRENGTH_DESKTOP = 0.22;
-const CONCAVE_STRENGTH_MOBILE = 0.22;
+const CONCAVE_STRENGTH_DESKTOP = 0.075;
+const CONCAVE_STRENGTH_MOBILE = 0.075;
 
 const VERTEX_SHADER_SRC = `
 attribute vec2 aPos;
@@ -291,10 +291,15 @@ export default function DevCurvedScreen({
     dirtyRef.current = true;
   }, [slideKey]);
 
-  // Ensure JetBrains Mono is loaded before finalizing texture
+  // Ensure JetBrains Mono regular/medium/bold weights download and trigger crisp canvas repaint
   useEffect(() => {
     if (typeof document !== 'undefined' && document.fonts) {
-      document.fonts.ready.then(() => {
+      Promise.allSettled([
+        document.fonts.load('400 16px "JetBrains Mono"'),
+        document.fonts.load('500 16px "JetBrains Mono"'),
+        document.fonts.load('700 36px "JetBrains Mono"'),
+        document.fonts.ready
+      ]).then(() => {
         fontLoadedTickRef.current += 1;
         setFontsVersion((v) => v + 1);
       });
@@ -392,22 +397,30 @@ export default function DevCurvedScreen({
     let lastCursorBlink = true;
 
     const syncCanvasSize = () => {
-      if (disposed) return;
+      if (disposed) return false;
       const rect = glCanvas.getBoundingClientRect();
-      viewW = Math.max(1, Math.round(rect.width));
-      viewH = Math.max(1, Math.round(rect.height));
+      if (rect.width < 10 || rect.height < 10) return false;
+
+      viewW = Math.round(rect.width);
+      viewH = Math.round(rect.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const pw = Math.round(viewW * dpr);
       const ph = Math.round(viewH * dpr);
-      if (glCanvas.width !== pw || glCanvas.height !== ph) {
+      if (
+        glCanvas.width !== pw ||
+        glCanvas.height !== ph ||
+        contentCanvas.width !== pw ||
+        contentCanvas.height !== ph
+      ) {
         glCanvas.width = pw;
         glCanvas.height = ph;
         contentCanvas.width = pw;
         contentCanvas.height = ph;
-        gl.viewport(0, 0, pw, ph);
+        gl.viewport(0, 0, gl.drawingBufferWidth || pw, gl.drawingBufferHeight || ph);
         dirtyRef.current = true;
       }
+      return true;
     };
 
     const paintTerminalTexture = (cursorOn) => {
@@ -422,20 +435,24 @@ export default function DevCurvedScreen({
       const mono = '"JetBrains Mono", "Fira Code", "Ubuntu Mono", monospace';
       const hovered = hoveredIdRef.current;
 
-      // Exact visible curved-safe horizontal & vertical margins matching applyConcaveCurve
+      // Exact visible curved-safe horizontal & vertical margins matching applyConcaveCurve,
+      // plus generous extra breathing room so text never overflows or clips on any screen size.
       const cornerFactor = 2 / (1 + Math.sqrt(1 + 8 * strength));
       const cornerMarginX = ((1 - cornerFactor) * 0.5) * viewW;
       const cornerMarginY = ((1 - cornerFactor) * 0.5) * viewH;
 
-      const padX = isMobile
-        ? Math.max(22, Math.round(cornerMarginX * 0.82))
-        : Math.max(56, Math.round(cornerMarginX * 0.96));
+      const minPadX = isMobile
+        ? Math.max(Math.ceil(cornerMarginX) + 26, Math.round(viewW * 0.105))
+        : Math.max(Math.ceil(cornerMarginX) + 60, Math.round(viewW * 0.11));
+      const maxContentW = isMobile ? viewW - minPadX * 2 : Math.min(viewW - minPadX * 2, 1220);
+      const contentW = Math.max(180, maxContentW);
+      const padX = Math.round((viewW - contentW) * 0.5);
       const padTop = isMobile
-        ? Math.max(18, Math.round(cornerMarginY * 0.48))
-        : Math.max(24, Math.round(cornerMarginY * 0.65));
-      const padBottom = isMobile ? 168 : 112;
-
-      const contentW = Math.max(200, viewW - padX * 2);
+        ? Math.max(Math.ceil(cornerMarginY) + 24, 34)
+        : Math.max(Math.ceil(cornerMarginY) + 32, 44);
+      const padBottom = isMobile
+        ? Math.max(Math.ceil(cornerMarginY) + 155, 180)
+        : Math.max(Math.ceil(cornerMarginY) + 115, 130);
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -911,6 +928,15 @@ export default function DevCurvedScreen({
     const renderFrame = (now) => {
       if (disposed) return;
 
+      // Always verify canvas backing size matches live CSS layout (prevents zoomed-in first frame on desktop)
+      if (!syncCanvasSize()) {
+        rafId = requestAnimationFrame(renderFrame);
+        return;
+      }
+      if (gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0) {
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      }
+
       // Inertial touch momentum scrolling
       if (!isPointerDownRef.current && Math.abs(velocityRef.current) > 0.25) {
         scrollYRef.current = Math.max(
@@ -946,7 +972,7 @@ export default function DevCurvedScreen({
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      gl.uniform2f(loc.uResolution, glCanvas.width, glCanvas.height);
+      gl.uniform2f(loc.uResolution, gl.drawingBufferWidth || glCanvas.width, gl.drawingBufferHeight || glCanvas.height);
       gl.uniform1f(loc.uTime, PERF_LITE || prefersReduced ? 0.0 : (now - startTime) * 0.001);
       gl.uniform1f(loc.uStrength, strength);
       gl.uniform3f(loc.uTermColor, r / 255, g / 255, b / 255);
