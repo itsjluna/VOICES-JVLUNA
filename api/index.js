@@ -136,11 +136,28 @@ const visualSchema = new mongoose.Schema({
 });
 visualSchema.index({ order: 1 });
 
+const devProjectSchema = new mongoose.Schema({
+  titleEn: String,
+  titleEs: String,
+  command: String,
+  descriptionEn: String,
+  descriptionEs: String,
+  techStack: String,
+  year: String,
+  liveUrl: String,
+  repoUrl: String,
+  image: String,
+  terminalColor: String,
+  order: { type: Number, default: 0 }
+});
+devProjectSchema.index({ order: 1 });
+
 const Chapter = mongoose.model('Chapter', chapterSchema);
 const Poem = mongoose.model('Poem', poemSchema);
 const Track = mongoose.model('Track', trackSchema);
 const Video = mongoose.model('Video', videoSchema);
 const Visual = mongoose.model('Visual', visualSchema);
+const DevProject = mongoose.model('DevProject', devProjectSchema);
 
 const authMiddleware = (req, res, next) => {
   const token = req.headers.authorization;
@@ -512,6 +529,65 @@ app.delete('/api/visuals/:id', authMiddleware, async (req, res) => {
   }
 });
 
+// --- Dev Projects ---
+app.get('/api/dev-projects', async (req, res) => {
+  try {
+    const devProjects = await DevProject.find().sort({ order: 1 });
+    res.json(devProjects);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/dev-projects', authMiddleware, async (req, res) => {
+  try {
+    if (req.body.image && req.body.image.startsWith('data:image')) {
+      const devId = new mongoose.Types.ObjectId();
+      req.body._id = devId;
+      req.body.image = await uploadToSupabase(req.body.image, `dev_${devId}`);
+    }
+    const devProject = new DevProject(req.body);
+    await devProject.save();
+    res.json(devProject);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/dev-projects/reorder', authMiddleware, async (req, res) => {
+  try {
+    const { orderedIds } = req.body;
+    const promises = orderedIds.map((id, index) =>
+      DevProject.findByIdAndUpdate(id, { order: index })
+    );
+    await Promise.all(promises);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/dev-projects/:id', authMiddleware, async (req, res) => {
+  try {
+    if (req.body.image && req.body.image.startsWith('data:image')) {
+      req.body.image = await uploadToSupabase(req.body.image, `dev_${req.params.id}`);
+    }
+    const devProject = await DevProject.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after' });
+    res.json(devProject);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/dev-projects/:id', authMiddleware, async (req, res) => {
+  try {
+    await DevProject.findByIdAndDelete(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/images/random', async (req, res) => {
   try {
     const count = parseInt(req.query.count) || 5;
@@ -592,9 +668,12 @@ app.get('/api/seo-bot', async (req, res) => {
     } else if (path.startsWith('/visuals')) {
       ogTitle = 'Visuals - PATHS By J Violet Luna';
       ogDescription = 'Digital Paintings, Drawings & Illustrations.';
-    } else if (path.startsWith('/games')) {
+    } else if (path.startsWith('/games') || path.startsWith('/gamedev')) {
       ogTitle = 'Games - PATHS By J Violet Luna';
       ogDescription = 'Game Development Projects & Interactive Media.';
+    } else if (path.startsWith('/dev')) {
+      ogTitle = 'Dev - PATHS By J Violet Luna';
+      ogDescription = 'Web Applications, Software Engineering & Dev Projects.';
     } else if (path.startsWith('/music')) {
       ogTitle = 'Music - PATHS By J Violet Luna';
       ogDescription = 'Music Production, Singles & Discography.';

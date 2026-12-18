@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaSun, FaMoon, FaHome, FaBookOpen, FaLanguage, FaStickyNote, FaCamera, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage } from 'react-icons/fa';
+import { FaSun, FaMoon, FaHome, FaBookOpen, FaLanguage, FaStickyNote, FaCamera, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage, FaTerminal } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -182,6 +182,15 @@ function DockNav() {
               label={language === 'EN' ? "Games" : "Juegos"}
               active={location.pathname === '/gamedev'} 
               onClick={() => { navigate('/gamedev'); setIsArtMenuOpen(false); }} 
+              isDark={isDark}
+              status="available"
+              language={language}
+            />
+            <MenuButton 
+              icon={<FaTerminal size={16} />} 
+              label="Dev"
+              active={location.pathname === '/dev'} 
+              onClick={() => { navigate('/dev'); setIsArtMenuOpen(false); }} 
               isDark={isDark}
               status="available"
               language={language}

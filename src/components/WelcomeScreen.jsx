@@ -15,6 +15,7 @@ function WelcomeScreen() {
     { id: 'visuals', path: '/visuals', labelEN: 'Visuals', labelES: 'Visuales', status: 'available' },
     { id: 'video', path: '/video', labelEN: 'Videos', labelES: 'Videos', status: 'available' },
     { id: 'gamedev', path: '/gamedev', labelEN: 'Games', labelES: 'Juegos', status: 'available' },
+    { id: 'dev', path: '/dev', labelEN: 'Dev', labelES: 'Dev', status: 'available' },
     { id: 'music', path: '/music', labelEN: 'Music', labelES: 'Música', status: 'available' },
   ];
 

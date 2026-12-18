@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Editor from 'react-simple-wysiwyg';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic } from 'react-icons/fa';
+import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal } from 'react-icons/fa';
 import { createClient } from '@supabase/supabase-js';
 import api from '../api';
 
@@ -14,6 +14,7 @@ function AdminDashboard() {
   const [tracks, setTracks] = useState([]);
   const [videos, setVideos] = useState([]);
   const [visuals, setVisuals] = useState([]);
+  const [devProjects, setDevProjects] = useState([]);
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
   
@@ -37,6 +38,9 @@ function AdminDashboard() {
 
   const [visualForm, setVisualForm] = useState({ _id: null, titleEn: '', titleEs: '', techniqueEn: '', techniqueEs: '', author: '', descriptionEn: '', descriptionEs: '', year: '', image: '' });
   const [isVisualModalOpen, setIsVisualModalOpen] = useState(false);
+
+  const [devForm, setDevForm] = useState({ _id: null, titleEn: '', titleEs: '', command: '', descriptionEn: '', descriptionEs: '', techStack: '', year: '', liveUrl: '', repoUrl: '', image: '', terminalColor: '' });
+  const [isDevModalOpen, setIsDevModalOpen] = useState(false);
 
   const [expandedChapters, setExpandedChapters] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,11 +120,12 @@ function AdminDashboard() {
     if (isIntermissionModalOpen && !intermissionForm._id) { drafts.intermission = intermissionForm; changed = true; }
     if (isVentModalOpen && !ventForm._id) { drafts.vent = ventForm; changed = true; }
     if (isVisualModalOpen && !visualForm._id) { drafts.visual = visualForm; changed = true; }
+    if (isDevModalOpen && !devForm._id) { drafts.dev = devForm; changed = true; }
     
     if (changed) {
       localStorage.setItem('admin_drafts', JSON.stringify(drafts));
     }
-  }, [chapterForm, poemForm, intermissionForm, ventForm, visualForm, isChapterModalOpen, isPoemModalOpen, isIntermissionModalOpen, isVentModalOpen, isVisualModalOpen]);
+  }, [chapterForm, poemForm, intermissionForm, ventForm, visualForm, devForm, isChapterModalOpen, isPoemModalOpen, isIntermissionModalOpen, isVentModalOpen, isVisualModalOpen, isDevModalOpen]);
 
   const clearDraft = (type) => {
     try {
@@ -208,18 +213,20 @@ function AdminDashboard() {
 
   const fetchData = async () => {
     try {
-      const [chapRes, poemRes, trackRes, videoRes, visualRes] = await Promise.all([
+      const [chapRes, poemRes, trackRes, videoRes, visualRes, devRes] = await Promise.all([
         api.get('/chapters?lean=true'),
         api.get('/poems?lean=true'),
         api.get('/tracks'),
         api.get('/videos'),
-        api.get('/visuals')
+        api.get('/visuals'),
+        api.get('/dev-projects')
       ]);
       setChapters(chapRes.data);
       setPoems(poemRes.data);
       setTracks(trackRes.data);
       setVideos(videoRes.data);
       setVisuals(visualRes.data);
+      setDevProjects(devRes.data);
     } catch (err) {
       console.error(err);
       if (err.response?.status === 401) handleLogout();
@@ -332,6 +339,60 @@ function AdminDashboard() {
   const openVisualModalForEdit = (visual) => {
     setVisualForm(visual);
     setIsVisualModalOpen(true);
+  };
+
+  // --- Dev Project Actions ---
+  const saveDevProject = async (e) => {
+    e.preventDefault();
+    if (devForm._id) await api.put(`/dev-projects/${devForm._id}`, devForm);
+    else await api.post('/dev-projects', devForm);
+    clearDraft('dev');
+    setIsDevModalOpen(false);
+    fetchData();
+  };
+
+  const deleteDevProject = async (id) => {
+    if (confirm('Delete this dev project?')) {
+      await api.delete(`/dev-projects/${id}`);
+      fetchData();
+    }
+  };
+
+  const moveDevProject = async (devId, direction) => {
+    const index = devProjects.findIndex(d => d._id === devId);
+    if (index === -1) return;
+    const newProjects = [...devProjects];
+    if (direction === 'up' && index > 0) {
+      [newProjects[index - 1], newProjects[index]] = [newProjects[index], newProjects[index - 1]];
+    } else if (direction === 'down' && index < newProjects.length - 1) {
+      [newProjects[index + 1], newProjects[index]] = [newProjects[index], newProjects[index + 1]];
+    } else return;
+
+    setDevProjects(newProjects);
+    await api.put('/dev-projects/reorder', { orderedIds: newProjects.map(d => d._id) });
+  };
+
+  const openDevModalForNew = () => {
+    setDevForm(loadDraft('dev', { _id: null, titleEn: '', titleEs: '', command: '', descriptionEn: '', descriptionEs: '', techStack: '', year: '', liveUrl: '', repoUrl: '', image: '', terminalColor: '' }));
+    setIsDevModalOpen(true);
+  };
+
+  const openDevModalForEdit = (devProject) => {
+    setDevForm({
+      _id: devProject._id,
+      titleEn: devProject.titleEn || '',
+      titleEs: devProject.titleEs || '',
+      command: devProject.command || '',
+      descriptionEn: devProject.descriptionEn || '',
+      descriptionEs: devProject.descriptionEs || '',
+      techStack: devProject.techStack || '',
+      year: devProject.year || '',
+      liveUrl: devProject.liveUrl || '',
+      repoUrl: devProject.repoUrl || '',
+      image: devProject.image || '',
+      terminalColor: devProject.terminalColor || ''
+    });
+    setIsDevModalOpen(true);
   };
 
   // --- Track Actions ---
@@ -704,6 +765,13 @@ function AdminDashboard() {
           >
             <FaPlus size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Add Video</span>}
           </button>
+          <button 
+            onClick={openDevModalForNew} 
+            style={{ padding: isScrolled ? '0.5rem' : '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', color: 'var(--text-color)', border: 'none', cursor: 'pointer' }}
+            title="Add Dev Project"
+          >
+            <FaTerminal size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Add Dev</span>}
+          </button>
           {selectedItems.size > 0 && (
             <button 
               onClick={handleBulkDelete}
@@ -757,6 +825,12 @@ function AdminDashboard() {
             style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'videos' ? 'var(--text-color)' : 'transparent', color: activeTab === 'videos' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s' }}
           >
             Videos
+          </button>
+          <button 
+            onClick={() => setActiveTab('dev')}
+            style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'dev' ? 'var(--text-color)' : 'transparent', color: activeTab === 'dev' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+          >
+            Dev
           </button>
         </div>
 
@@ -896,6 +970,49 @@ function AdminDashboard() {
               </div>
             </li>
           ))
+        ) : activeTab === 'dev' ? (
+          devProjects
+            .filter(d => {
+              if (!searchQuery) return true;
+              const q = searchQuery.toLowerCase();
+              return (
+                (d.titleEn && d.titleEn.toLowerCase().includes(q)) ||
+                (d.titleEs && d.titleEs.toLowerCase().includes(q)) ||
+                (d.techStack && d.techStack.toLowerCase().includes(q)) ||
+                (d.descriptionEn && d.descriptionEn.toLowerCase().includes(q))
+              );
+            })
+            .map((d) => (
+              <li key={d._id} style={{ display: 'block', padding: 0, marginBottom: '1rem', border: 'none' }}>
+                <div className="admin-list-item" style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '1rem 1.5rem',
+                  userSelect: 'none',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.06)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.03)'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.2rem' }}>
+                      <button onClick={() => moveDevProject(d._id, 'up')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Up"><FaArrowUp /></button>
+                      <button onClick={() => moveDevProject(d._id, 'down')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Down"><FaArrowDown /></button>
+                    </div>
+                    <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <FaTerminal style={{ color: d.terminalColor || 'inherit' }} /> {d.titleEn || d.titleEs}
+                      {d.year && <span style={{ fontWeight: 'normal', opacity: 0.7, fontSize: '0.85rem' }}>({d.year})</span>}
+                      {d.image && <FaImage title="Has Screenshot" style={{ color: '#888', fontSize: '0.9rem' }} />}
+                    </strong>
+                  </div>
+
+                  <div className="admin-list-item-actions" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button onClick={() => openDevModalForEdit(d)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
+                      <button onClick={() => deleteDevProject(d._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
         ) : (
           chapters.filter(c => {
             if (activeTab === 'vents' && !c.isVent) return false;
@@ -1014,7 +1131,50 @@ function AdminDashboard() {
                       <button onClick={() => openIntermissionModalForEdit(c)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
                     ) : c.isVent ? (
                       <button onClick={() => openVentModalForEdit(c)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
-                    ) : (
+                    ) : activeTab === 'dev' ? (
+          devProjects
+            .filter(d => {
+              if (!searchQuery) return true;
+              const q = searchQuery.toLowerCase();
+              return (
+                (d.titleEn && d.titleEn.toLowerCase().includes(q)) ||
+                (d.titleEs && d.titleEs.toLowerCase().includes(q)) ||
+                (d.techStack && d.techStack.toLowerCase().includes(q)) ||
+                (d.descriptionEn && d.descriptionEn.toLowerCase().includes(q))
+              );
+            })
+            .map((d) => (
+              <li key={d._id} style={{ display: 'block', padding: 0, marginBottom: '1rem', border: 'none' }}>
+                <div className="admin-list-item" style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '1rem 1.5rem',
+                  userSelect: 'none',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.06)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.03)'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.2rem' }}>
+                      <button onClick={() => moveDevProject(d._id, 'up')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Up"><FaArrowUp /></button>
+                      <button onClick={() => moveDevProject(d._id, 'down')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Down"><FaArrowDown /></button>
+                    </div>
+                    <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <FaTerminal style={{ color: d.terminalColor || 'inherit' }} /> {d.titleEn || d.titleEs}
+                      {d.year && <span style={{ fontWeight: 'normal', opacity: 0.7, fontSize: '0.85rem' }}>({d.year})</span>}
+                      {d.image && <FaImage title="Has Screenshot" style={{ color: '#888', fontSize: '0.9rem' }} />}
+                    </strong>
+                  </div>
+
+                  <div className="admin-list-item-actions" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button onClick={() => openDevModalForEdit(d)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
+                      <button onClick={() => deleteDevProject(d._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
+        ) : (
                       <button onClick={() => openChapterModalForEdit(c)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit Details</button>
                     )}
                     <button onClick={() => deleteChapter(c._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
@@ -1468,6 +1628,64 @@ function AdminDashboard() {
                 
                 <button type="submit" style={{ marginTop: '2rem', padding: '1rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}>
                   {visualForm._id ? 'Save Artwork' : 'Add Artwork'}
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* DEV PROJECT MODAL */}
+      <AnimatePresence>
+        {isDevModalOpen && (
+          <motion.div 
+            className="modal-overlay"
+            onClick={(e) => { if (e.target === e.currentTarget) setIsDevModalOpen(false); }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          >
+            <motion.div 
+              className="modal-content"
+              initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }}
+            >
+              <button className="modal-close" onClick={() => setIsDevModalOpen(false)}>&times;</button>
+              <h2 style={{ marginBottom: '2rem' }}>{devForm._id ? 'Edit Dev Project' : 'Add Dev Project'}</h2>
+              <form onSubmit={saveDevProject} className="admin-form" style={{ border: 'none', padding: 0 }}>
+                <input type="text" placeholder="Project Title (EN)" value={devForm.titleEn} onChange={e => setDevForm({...devForm, titleEn: e.target.value})} required />
+                <input type="text" placeholder="Project Title (ES, optional)" value={devForm.titleEs} onChange={e => setDevForm({...devForm, titleEs: e.target.value})} />
+
+                <input type="text" placeholder="Custom Terminal Command (optional, e.g. ./launch myapp)" value={devForm.command} onChange={e => setDevForm({...devForm, command: e.target.value})} style={{ fontFamily: 'monospace' }} />
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <input type="text" placeholder="Tech Stack (e.g. React, Node, Postgres)" value={devForm.techStack} onChange={e => setDevForm({...devForm, techStack: e.target.value})} style={{ flex: 2 }} />
+                  <input type="text" placeholder="Year / Version" value={devForm.year} onChange={e => setDevForm({...devForm, year: e.target.value})} style={{ flex: 1 }} />
+                </div>
+
+                <textarea placeholder="Short Brief / Explanation (EN)" value={devForm.descriptionEn} onChange={e => setDevForm({...devForm, descriptionEn: e.target.value})} required rows="4" />
+                <textarea placeholder="Short Brief / Explanation (ES, optional)" value={devForm.descriptionEs} onChange={e => setDevForm({...devForm, descriptionEs: e.target.value})} rows="4" />
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <input type="url" placeholder="Live App URL (optional)" value={devForm.liveUrl} onChange={e => setDevForm({...devForm, liveUrl: e.target.value})} style={{ flex: 1 }} />
+                  <input type="url" placeholder="GitHub / Repo URL (optional)" value={devForm.repoUrl} onChange={e => setDevForm({...devForm, repoUrl: e.target.value})} style={{ flex: 1 }} />
+                </div>
+
+                <label>Default Terminal Text Color (optional)</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <input type="color" value={devForm.terminalColor || '#39ff6e'} onChange={e => setDevForm({...devForm, terminalColor: e.target.value})} style={{ width: '50px', height: '40px', padding: '0.2rem', cursor: 'pointer' }} />
+                  <input type="text" placeholder="#39ff6e (leave empty to inherit)" value={devForm.terminalColor} onChange={e => setDevForm({...devForm, terminalColor: e.target.value})} style={{ flex: 1, fontFamily: 'monospace' }} />
+                  {devForm.terminalColor && (
+                    <button type="button" onClick={() => setDevForm({...devForm, terminalColor: ''})} style={{ padding: '0.5rem 0.8rem', fontSize: '0.75rem' }}>Clear</button>
+                  )}
+                </div>
+
+                <label>App Screenshot / Image (Max 15MB)</label>
+                <input type="file" accept="image/*" onChange={e => handleFileChange(e, setDevForm)} />
+                <input type="text" placeholder="Or paste screenshot image URL directly" value={devForm.image} onChange={e => setDevForm({...devForm, image: e.target.value})} />
+                {devForm.image && devForm.image !== 'Uploading...' && (
+                  <img src={devForm.image} alt="preview" style={{ width: '220px', maxHeight: '160px', objectFit: 'cover', display: 'block', marginTop: '0.5rem', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
+                )}
+
+                <button type="submit" style={{ marginTop: '2rem', padding: '1rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}>
+                  {devForm._id ? 'Save Dev Project' : 'Add Dev Project'}
                 </button>
               </form>
             </motion.div>

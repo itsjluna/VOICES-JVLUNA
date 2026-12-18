@@ -21,6 +21,7 @@ const MusicView = React.lazy(() => import('./components/music/MusicView'));
 const VideoView = React.lazy(() => import('./components/video/VideoView'));
 const GamesView = React.lazy(() => import('./components/games/GamesView'));
 const VisualsView = React.lazy(() => import('./components/visuals/VisualsView'));
+const DevView = React.lazy(() => import('./components/dev/DevView'));
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -57,6 +58,7 @@ function AnimatedRoutes() {
           <Route path="/visuals" element={<VisualsView />} />
           <Route path="/video" element={<VideoView />} />
           <Route path="/gamedev" element={<GamesView />} />
+          <Route path="/dev" element={<DevView />} />
           <Route path="/music" element={<MusicView />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/error" element={<ErrorView />} />
