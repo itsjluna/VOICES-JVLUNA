@@ -220,6 +220,28 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
           
           <button style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', opacity: 0.7, padding: '10px' }}><FaStepForward size={20} /></button>
         </div>
+
+        {track.mixUrl && (
+          <a
+            href={track.mixUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              marginTop: '0.25rem',
+              padding: '0.45rem 1rem',
+              borderRadius: '999px',
+              border: `1px solid ${animColor || 'rgba(255,255,255,0.35)'}`,
+              color: '#fff',
+              fontSize: '0.78rem',
+              fontFamily: 'monospace',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              textDecoration: 'none'
+            }}
+          >
+            Open Full Set ↗
+          </a>
+        )}
       </motion.div>
       
       {track.audioUrl && (

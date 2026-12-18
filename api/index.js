@@ -108,9 +108,13 @@ const trackSchema = new mongoose.Schema({
   title: String,
   artist: String,
   audioUrl: String,
+  category: { type: String, enum: ['production', 'djing'], default: 'production' },
+  mixUrl: { type: String, default: '' },
+  bpm: { type: String, default: '' },
   order: { type: Number, default: 0 }
 });
 trackSchema.index({ order: 1 });
+trackSchema.index({ category: 1, order: 1 });
 
 const videoSchema = new mongoose.Schema({
   url: String,
@@ -152,12 +156,28 @@ const devProjectSchema = new mongoose.Schema({
 });
 devProjectSchema.index({ order: 1 });
 
+const gameSchema = new mongoose.Schema({
+  title: String,
+  genreEn: String,
+  genreEs: String,
+  descriptionEn: String,
+  descriptionEs: String,
+  previewVideoUrl: String,
+  playEmbedUrl: String,
+  externalUrl: String,
+  externalLabelEn: String,
+  externalLabelEs: String,
+  order: { type: Number, default: 0 }
+});
+gameSchema.index({ order: 1 });
+
 const Chapter = mongoose.model('Chapter', chapterSchema);
 const Poem = mongoose.model('Poem', poemSchema);
 const Track = mongoose.model('Track', trackSchema);
 const Video = mongoose.model('Video', videoSchema);
 const Visual = mongoose.model('Visual', visualSchema);
 const DevProject = mongoose.model('DevProject', devProjectSchema);
+const Game = mongoose.model('Game', gameSchema);
 
 const authMiddleware = (req, res, next) => {
   const token = req.headers.authorization;
@@ -371,7 +391,13 @@ app.delete('/api/poems/:id', authMiddleware, async (req, res) => {
 // --- Tracks ---
 app.get('/api/tracks', async (req, res) => {
   try {
-    const tracks = await Track.find().sort({ order: 1 });
+    let filter = {};
+    if (req.query.category === 'djing') {
+      filter = { category: 'djing' };
+    } else if (req.query.category === 'production') {
+      filter = { $or: [{ category: 'production' }, { category: { $exists: false } }] };
+    }
+    const tracks = await Track.find(filter).sort({ order: 1 });
     res.json(tracks);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -582,6 +608,57 @@ app.put('/api/dev-projects/:id', authMiddleware, async (req, res) => {
 app.delete('/api/dev-projects/:id', authMiddleware, async (req, res) => {
   try {
     await DevProject.findByIdAndDelete(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Games ---
+app.get('/api/games', async (req, res) => {
+  try {
+    const games = await Game.find().sort({ order: 1 });
+    res.json(games);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/games', authMiddleware, async (req, res) => {
+  try {
+    const game = new Game(req.body);
+    await game.save();
+    res.json(game);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/games/reorder', authMiddleware, async (req, res) => {
+  try {
+    const { orderedIds } = req.body;
+    const promises = orderedIds.map((id, index) =>
+      Game.findByIdAndUpdate(id, { order: index })
+    );
+    await Promise.all(promises);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/games/:id', authMiddleware, async (req, res) => {
+  try {
+    const game = await Game.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after' });
+    res.json(game);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/games/:id', authMiddleware, async (req, res) => {
+  try {
+    await Game.findByIdAndDelete(req.params.id);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

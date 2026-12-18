@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Editor from 'react-simple-wysiwyg';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal } from 'react-icons/fa';
+import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal, FaGamepad } from 'react-icons/fa';
 import { createClient } from '@supabase/supabase-js';
 import api from '../api';
 
@@ -15,6 +15,7 @@ function AdminDashboard() {
   const [videos, setVideos] = useState([]);
   const [visuals, setVisuals] = useState([]);
   const [devProjects, setDevProjects] = useState([]);
+  const [games, setGames] = useState([]);
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
   
@@ -27,7 +28,7 @@ function AdminDashboard() {
   const [ventForm, setVentForm] = useState({ _id: null, title: '', titleEn: '', content: '', contentEn: '', image: '', imageCredit: '', isVent: true });
   const [isVentModalOpen, setIsVentModalOpen] = useState(false);
 
-  const [trackForm, setTrackForm] = useState({ _id: null, title: '', artist: '', audioUrl: '' });
+  const [trackForm, setTrackForm] = useState({ _id: null, title: '', artist: '', audioUrl: '', category: 'production', bpm: '', mixUrl: '' });
   const [isTrackModalOpen, setIsTrackModalOpen] = useState(false);
 
   const [chapterForm, setChapterForm] = useState({ _id: null, title: '', titleEn: '', image: '', imageCredit: '', theme: 'winter', writersNote: '', writersNoteEn: '' });
@@ -41,6 +42,9 @@ function AdminDashboard() {
 
   const [devForm, setDevForm] = useState({ _id: null, titleEn: '', titleEs: '', command: '', descriptionEn: '', descriptionEs: '', techStack: '', year: '', liveUrl: '', repoUrl: '', image: '', terminalColor: '' });
   const [isDevModalOpen, setIsDevModalOpen] = useState(false);
+
+  const [gameForm, setGameForm] = useState({ _id: null, title: '', genreEn: '', genreEs: '', descriptionEn: '', descriptionEs: '', previewVideoUrl: '', playEmbedUrl: '', externalUrl: '', externalLabelEn: '', externalLabelEs: '' });
+  const [isGameModalOpen, setIsGameModalOpen] = useState(false);
 
   const [expandedChapters, setExpandedChapters] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,11 +125,12 @@ function AdminDashboard() {
     if (isVentModalOpen && !ventForm._id) { drafts.vent = ventForm; changed = true; }
     if (isVisualModalOpen && !visualForm._id) { drafts.visual = visualForm; changed = true; }
     if (isDevModalOpen && !devForm._id) { drafts.dev = devForm; changed = true; }
+    if (isGameModalOpen && !gameForm._id) { drafts.game = gameForm; changed = true; }
     
     if (changed) {
       localStorage.setItem('admin_drafts', JSON.stringify(drafts));
     }
-  }, [chapterForm, poemForm, intermissionForm, ventForm, visualForm, devForm, isChapterModalOpen, isPoemModalOpen, isIntermissionModalOpen, isVentModalOpen, isVisualModalOpen, isDevModalOpen]);
+  }, [chapterForm, poemForm, intermissionForm, ventForm, visualForm, devForm, gameForm, isChapterModalOpen, isPoemModalOpen, isIntermissionModalOpen, isVentModalOpen, isVisualModalOpen, isDevModalOpen, isGameModalOpen]);
 
   const clearDraft = (type) => {
     try {
@@ -213,13 +218,14 @@ function AdminDashboard() {
 
   const fetchData = async () => {
     try {
-      const [chapRes, poemRes, trackRes, videoRes, visualRes, devRes] = await Promise.all([
+      const [chapRes, poemRes, trackRes, videoRes, visualRes, devRes, gameRes] = await Promise.all([
         api.get('/chapters?lean=true'),
         api.get('/poems?lean=true'),
         api.get('/tracks'),
         api.get('/videos'),
         api.get('/visuals'),
-        api.get('/dev-projects')
+        api.get('/dev-projects'),
+        api.get('/games')
       ]);
       setChapters(chapRes.data);
       setPoems(poemRes.data);
@@ -227,6 +233,7 @@ function AdminDashboard() {
       setVideos(videoRes.data);
       setVisuals(visualRes.data);
       setDevProjects(devRes.data);
+      setGames(gameRes.data);
     } catch (err) {
       console.error(err);
       if (err.response?.status === 401) handleLogout();
@@ -283,19 +290,19 @@ function AdminDashboard() {
     }
   };
 
-  const handleVideoChange = async (e, setter) => {
+  const handleVideoChange = async (e, setter, fieldName = 'url') => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 150 * 1024 * 1024) {
         alert("File is too large (max 150MB)");
         return;
       }
-      setter(prev => ({ ...prev, url: 'Uploading...' }));
+      setter(prev => ({ ...prev, [fieldName]: 'Uploading...' }));
       const url = await uploadFileToSupabase(file, 'video_upload');
       if (url) {
-        setter(prev => ({ ...prev, url: url }));
+        setter(prev => ({ ...prev, [fieldName]: url }));
       } else {
-        setter(prev => ({ ...prev, url: '' }));
+        setter(prev => ({ ...prev, [fieldName]: '' }));
       }
     }
   };
@@ -395,6 +402,59 @@ function AdminDashboard() {
     setIsDevModalOpen(true);
   };
 
+  // --- Game Actions ---
+  const saveGame = async (e) => {
+    e.preventDefault();
+    if (gameForm._id) await api.put(`/games/${gameForm._id}`, gameForm);
+    else await api.post('/games', gameForm);
+    clearDraft('game');
+    setIsGameModalOpen(false);
+    fetchData();
+  };
+
+  const deleteGame = async (id) => {
+    if (confirm('Delete this game?')) {
+      await api.delete(`/games/${id}`);
+      fetchData();
+    }
+  };
+
+  const moveGame = async (gameId, direction) => {
+    const index = games.findIndex(g => g._id === gameId);
+    if (index === -1) return;
+    const newGames = [...games];
+    if (direction === 'up' && index > 0) {
+      [newGames[index - 1], newGames[index]] = [newGames[index], newGames[index - 1]];
+    } else if (direction === 'down' && index < newGames.length - 1) {
+      [newGames[index + 1], newGames[index]] = [newGames[index], newGames[index + 1]];
+    } else return;
+
+    setGames(newGames);
+    await api.put('/games/reorder', { orderedIds: newGames.map(g => g._id) });
+  };
+
+  const openGameModalForNew = () => {
+    setGameForm(loadDraft('game', { _id: null, title: '', genreEn: '', genreEs: '', descriptionEn: '', descriptionEs: '', previewVideoUrl: '', playEmbedUrl: '', externalUrl: '', externalLabelEn: '', externalLabelEs: '' }));
+    setIsGameModalOpen(true);
+  };
+
+  const openGameModalForEdit = (game) => {
+    setGameForm({
+      _id: game._id,
+      title: game.title || '',
+      genreEn: game.genreEn || '',
+      genreEs: game.genreEs || '',
+      descriptionEn: game.descriptionEn || '',
+      descriptionEs: game.descriptionEs || '',
+      previewVideoUrl: game.previewVideoUrl || '',
+      playEmbedUrl: game.playEmbedUrl || '',
+      externalUrl: game.externalUrl || '',
+      externalLabelEn: game.externalLabelEn || '',
+      externalLabelEs: game.externalLabelEs || ''
+    });
+    setIsGameModalOpen(true);
+  };
+
   // --- Track Actions ---
   const saveTrack = async (e) => {
     e.preventDefault();
@@ -426,12 +486,20 @@ function AdminDashboard() {
   };
 
   const openTrackModalForNew = () => {
-    setTrackForm({ _id: null, title: '', artist: '', audioUrl: '' });
+    setTrackForm({ _id: null, title: '', artist: '', audioUrl: '', category: 'production', bpm: '', mixUrl: '' });
     setIsTrackModalOpen(true);
   };
 
   const openTrackModalForEdit = (track) => {
-    setTrackForm(track);
+    setTrackForm({
+      _id: track._id,
+      title: track.title || '',
+      artist: track.artist || '',
+      audioUrl: track.audioUrl || '',
+      category: track.category || 'production',
+      bpm: track.bpm || '',
+      mixUrl: track.mixUrl || ''
+    });
     setIsTrackModalOpen(true);
   };
 
@@ -772,6 +840,13 @@ function AdminDashboard() {
           >
             <FaTerminal size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Add Dev</span>}
           </button>
+          <button 
+            onClick={openGameModalForNew} 
+            style={{ padding: isScrolled ? '0.5rem' : '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', color: 'var(--text-color)', border: 'none', cursor: 'pointer' }}
+            title="Add Game"
+          >
+            <FaGamepad size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Add Game</span>}
+          </button>
           {selectedItems.size > 0 && (
             <button 
               onClick={handleBulkDelete}
@@ -831,6 +906,12 @@ function AdminDashboard() {
             style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'dev' ? 'var(--text-color)' : 'transparent', color: activeTab === 'dev' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
           >
             Dev
+          </button>
+          <button 
+            onClick={() => setActiveTab('games')}
+            style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'games' ? 'var(--text-color)' : 'transparent', color: activeTab === 'games' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+          >
+            Games
           </button>
         </div>
 
@@ -904,13 +985,27 @@ function AdminDashboard() {
                     <button onClick={() => moveTrack(t._id, 'down')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Down"><FaArrowDown /></button>
                   </div>
                   
-                  <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <FaMusic /> {t.title} <span style={{ fontWeight: 'normal', opacity: 0.8, fontSize: '0.9rem' }}>by {t.artist}</span>
+                    <span style={{ fontSize: '0.7rem', letterSpacing: '0.08em', padding: '0.15rem 0.45rem', borderRadius: '10px', border: '1px solid var(--border-color)', opacity: 0.8, textTransform: 'uppercase' }}>
+                      {t.category === 'djing' ? 'DJing' : 'Production'}
+                    </span>
                   </strong>
                 </div>
 
                 <div className="admin-list-item-actions" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                   <div className="desktop-inline-actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginRight: '1rem' }}>
+                    <select
+                      value={t.category || 'production'}
+                      onChange={async (e) => {
+                        await api.put(`/tracks/${t._id}`, { category: e.target.value });
+                        fetchData();
+                      }}
+                      style={{ padding: '0.3rem 0.5rem', fontSize: '0.8rem', borderRadius: '4px', background: 'transparent', color: 'var(--text-color)', border: '1px solid var(--border-color)' }}
+                    >
+                      <option value="production">Production</option>
+                      <option value="djing">DJing</option>
+                    </select>
                     <label style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0.3rem 0.5rem', fontSize: '0.8rem', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
                       <FaMusic /> {t.audioUrl ? 'Change Audio' : 'Upload Audio'}
                       <input 
@@ -1008,6 +1103,52 @@ function AdminDashboard() {
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button onClick={() => openDevModalForEdit(d)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
                       <button onClick={() => deleteDevProject(d._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
+        ) : activeTab === 'games' ? (
+          games
+            .filter(g => {
+              if (!searchQuery) return true;
+              const q = searchQuery.toLowerCase();
+              return (
+                (g.title && g.title.toLowerCase().includes(q)) ||
+                (g.genreEn && g.genreEn.toLowerCase().includes(q)) ||
+                (g.genreEs && g.genreEs.toLowerCase().includes(q)) ||
+                (g.descriptionEn && g.descriptionEn.toLowerCase().includes(q))
+              );
+            })
+            .map((g) => (
+              <li key={g._id} style={{ display: 'block', padding: 0, marginBottom: '1rem', border: 'none' }}>
+                <div className="admin-list-item" style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '1rem 1.5rem',
+                  userSelect: 'none',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.06)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.03)'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.2rem' }}>
+                      <button onClick={() => moveGame(g._id, 'up')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Up"><FaArrowUp /></button>
+                      <button onClick={() => moveGame(g._id, 'down')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Down"><FaArrowDown /></button>
+                    </div>
+                    <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <FaGamepad /> {g.title}
+                      {(g.genreEn || g.genreEs) && (
+                        <span style={{ fontWeight: 'normal', opacity: 0.75, fontSize: '0.85rem' }}>
+                          — {g.genreEn || g.genreEs}
+                        </span>
+                      )}
+                    </strong>
+                  </div>
+
+                  <div className="admin-list-item-actions" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button onClick={() => openGameModalForEdit(g)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
+                      <button onClick={() => deleteGame(g._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
                     </div>
                   </div>
                 </div>
@@ -1169,6 +1310,52 @@ function AdminDashboard() {
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <button onClick={() => openDevModalForEdit(d)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
                       <button onClick={() => deleteDevProject(d._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))
+        ) : activeTab === 'games' ? (
+          games
+            .filter(g => {
+              if (!searchQuery) return true;
+              const q = searchQuery.toLowerCase();
+              return (
+                (g.title && g.title.toLowerCase().includes(q)) ||
+                (g.genreEn && g.genreEn.toLowerCase().includes(q)) ||
+                (g.genreEs && g.genreEs.toLowerCase().includes(q)) ||
+                (g.descriptionEn && g.descriptionEn.toLowerCase().includes(q))
+              );
+            })
+            .map((g) => (
+              <li key={g._id} style={{ display: 'block', padding: 0, marginBottom: '1rem', border: 'none' }}>
+                <div className="admin-list-item" style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '1rem 1.5rem',
+                  userSelect: 'none',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.06)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.03)'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.2rem' }}>
+                      <button onClick={() => moveGame(g._id, 'up')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Up"><FaArrowUp /></button>
+                      <button onClick={() => moveGame(g._id, 'down')} style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} title="Move Down"><FaArrowDown /></button>
+                    </div>
+                    <strong style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <FaGamepad /> {g.title}
+                      {(g.genreEn || g.genreEs) && (
+                        <span style={{ fontWeight: 'normal', opacity: 0.75, fontSize: '0.85rem' }}>
+                          — {g.genreEn || g.genreEs}
+                        </span>
+                      )}
+                    </strong>
+                  </div>
+
+                  <div className="admin-list-item-actions" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button onClick={() => openGameModalForEdit(g)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}>Edit</button>
+                      <button onClick={() => deleteGame(g._id)} style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Delete</button>
                     </div>
                   </div>
                 </div>
@@ -1525,8 +1712,17 @@ function AdminDashboard() {
               <button className="modal-close" onClick={() => setIsTrackModalOpen(false)}>&times;</button>
               <h2 style={{ marginBottom: '2rem' }}>{trackForm._id ? 'Edit Track' : 'Create Track'}</h2>
               <form onSubmit={saveTrack} className="admin-form" style={{ border: 'none', padding: 0 }}>
-                <input type="text" placeholder="Track Title" value={trackForm.title} onChange={e => setTrackForm({...trackForm, title: e.target.value})} required />
-                <input type="text" placeholder="Artist" value={trackForm.artist} onChange={e => setTrackForm({...trackForm, artist: e.target.value})} required />
+                <input type="text" placeholder="Track / Mix Title" value={trackForm.title} onChange={e => setTrackForm({...trackForm, title: e.target.value})} required />
+                <input type="text" placeholder="Artist / Alias" value={trackForm.artist} onChange={e => setTrackForm({...trackForm, artist: e.target.value})} required />
+
+                <label>Category</label>
+                <select value={trackForm.category || 'production'} onChange={e => setTrackForm({...trackForm, category: e.target.value})} required>
+                  <option value="production">Production (Original / Stems / Cassette)</option>
+                  <option value="djing">DJing (Sets / Mixes / Decks)</option>
+                </select>
+
+                <input type="text" placeholder="BPM / Venue / Duration Note (optional, e.g. 132 BPM · 45m)" value={trackForm.bpm || ''} onChange={e => setTrackForm({...trackForm, bpm: e.target.value})} />
+                <input type="url" placeholder="External Set / Mix Link (optional — SoundCloud, YouTube, Mixcloud)" value={trackForm.mixUrl || ''} onChange={e => setTrackForm({...trackForm, mixUrl: e.target.value})} />
                 
                 <label>Audio File</label>
                 <input type="file" accept="audio/*" onChange={e => handleAudioChange(e, setTrackForm)} />
@@ -1686,6 +1882,56 @@ function AdminDashboard() {
 
                 <button type="submit" style={{ marginTop: '2rem', padding: '1rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}>
                   {devForm._id ? 'Save Dev Project' : 'Add Dev Project'}
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* GAME MODAL */}
+      <AnimatePresence>
+        {isGameModalOpen && (
+          <motion.div 
+            className="modal-overlay"
+            onClick={(e) => { if (e.target === e.currentTarget) setIsGameModalOpen(false); }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          >
+            <motion.div 
+              className="modal-content"
+              initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }}
+            >
+              <button className="modal-close" onClick={() => setIsGameModalOpen(false)}>&times;</button>
+              <h2 style={{ marginBottom: '2rem' }}>{gameForm._id ? 'Edit Game' : 'Add Game'}</h2>
+              <form onSubmit={saveGame} className="admin-form" style={{ border: 'none', padding: 0 }}>
+                <input type="text" placeholder="Game Title (e.g. JAM-DOG)" value={gameForm.title} onChange={e => setGameForm({...gameForm, title: e.target.value})} required />
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <input type="text" placeholder="Genre (EN)" value={gameForm.genreEn} onChange={e => setGameForm({...gameForm, genreEn: e.target.value})} style={{ flex: 1 }} />
+                  <input type="text" placeholder="Genre (ES)" value={gameForm.genreEs} onChange={e => setGameForm({...gameForm, genreEs: e.target.value})} style={{ flex: 1 }} />
+                </div>
+
+                <textarea placeholder="Description (EN)" value={gameForm.descriptionEn} onChange={e => setGameForm({...gameForm, descriptionEn: e.target.value})} required rows="4" />
+                <textarea placeholder="Description (ES, optional)" value={gameForm.descriptionEs} onChange={e => setGameForm({...gameForm, descriptionEs: e.target.value})} rows="4" />
+
+                <label>iMac Preview Video (YouTube URL / ID or Direct Video URL)</label>
+                <input type="text" placeholder="YouTube URL/ID or MP4 URL" value={gameForm.previewVideoUrl} onChange={e => setGameForm({...gameForm, previewVideoUrl: e.target.value})} />
+                <label>Or Upload Preview Video File (Max 150MB)</label>
+                <input type="file" accept="video/*" onChange={e => handleVideoChange(e, setGameForm, 'previewVideoUrl')} />
+
+                <label>Playable Embed URL (Desktop Modal iframe — e.g. Unity Play frame / itch.io embed)</label>
+                <input type="url" placeholder="https://play.unity.com/api/v1/games/game/.../build/latest/frame" value={gameForm.playEmbedUrl} onChange={e => setGameForm({...gameForm, playEmbedUrl: e.target.value})} />
+
+                <label>External / Mobile Play URL (optional)</label>
+                <input type="url" placeholder="https://play.unity.com/en/games/..." value={gameForm.externalUrl} onChange={e => setGameForm({...gameForm, externalUrl: e.target.value})} />
+
+                <div style={{ display: 'flex', gap: '1rem' }}>
+                  <input type="text" placeholder="Mobile Button Label (EN, optional)" value={gameForm.externalLabelEn} onChange={e => setGameForm({...gameForm, externalLabelEn: e.target.value})} style={{ flex: 1 }} />
+                  <input type="text" placeholder="Mobile Button Label (ES, optional)" value={gameForm.externalLabelEs} onChange={e => setGameForm({...gameForm, externalLabelEs: e.target.value})} style={{ flex: 1 }} />
+                </div>
+
+                <button type="submit" style={{ marginTop: '2rem', padding: '1rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}>
+                  {gameForm._id ? 'Save Game' : 'Add Game'}
                 </button>
               </form>
             </motion.div>

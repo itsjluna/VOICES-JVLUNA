@@ -1,6 +1,17 @@
 import React, { useMemo } from 'react';
 
-export const MusicGraphics = React.memo(({ color }) => {
+const PROD_EMOTICONS = [
+  '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '(✿◠‿◠)', '(♡μ_μ)', '(☆ω☆)', '(⌐■_■)', 'ʕ•ᴥ•ʔ',
+  '(´・ω・`)', '(✯◡✯)', '( ˘▽˘)っ♨', '(*^‿^*)', 'ᕙ(⇀‸↼‶)ᕗ', '( ˶ˆ꒳ˆ˵ )',
+  '(~˘▾˘)~', '〜(꒪꒳꒪)〜', '(*¯︶¯*)', '(°◡°♡)'
+];
+
+const DJ_EMOTICONS = [
+  'ヾ(⌐■_■)ノ♪', '┏(･o･)┛♪', '└(ﾟдﾟ)┐', '┌(・。・)┘♪', 'ƪ(˘⌣˘)ʃ',
+  '〜(꒪꒳꒪)〜', '♪┏(・o･)┛♪', '(⌐■_■)♪', 'ヽ(°〇°)ﾉ', '(ﾉ≧∀≦)ﾉ♪'
+];
+
+export const MusicGraphics = React.memo(({ color, mode = 'production' }) => {
   const Equalizer = () => {
     const bars = useMemo(() => {
       const b = [];
@@ -112,19 +123,14 @@ export const MusicGraphics = React.memo(({ color }) => {
     );
   };
 
-  const RisingEmoticons = () => {
-    const ALL_EMOTICONS = [
-      '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '(✿◠‿◠)', '(♡μ_μ)', '(☆ω☆)', '(⌐■_■)', 'ʕ•ᴥ•ʔ', 
-      '(´・ω・`)', '(✯◡✯)', '( ˘▽˘)っ♨', '(*^‿^*)', 'ᕙ(⇀‸↼‶)ᕗ', '( ˶ˆ꒳ˆ˵ )',
-      '(~˘▾˘)~', '〜(꒪꒳꒪)〜', '(*¯︶¯*)', '(°◡°♡)'
-    ];
-
+  const RisingEmoticons = ({ currentMode }) => {
     const particles = useMemo(() => {
+      const activeSet = currentMode === 'djing' ? DJ_EMOTICONS : PROD_EMOTICONS;
       const p = [];
       for (let i = 0; i < 15; i++) {
         p.push({
           id: i,
-          emo: ALL_EMOTICONS[Math.floor(Math.random() * ALL_EMOTICONS.length)],
+          emo: activeSet[i % activeSet.length],
           left: Math.random() * 90 + 5,
           delay: Math.random() * 15,
           dur: Math.random() * 15 + 15,
@@ -132,7 +138,7 @@ export const MusicGraphics = React.memo(({ color }) => {
         });
       }
       return p;
-    }, []);
+    }, [currentMode]);
 
     return (
       <div style={{
@@ -207,11 +213,11 @@ export const MusicGraphics = React.memo(({ color }) => {
       {/* Foreground Animated Elements */}
       <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0.8 }}>
         <BouncingLogo />
-        <RisingEmoticons />
+        <RisingEmoticons currentMode={mode} />
         <Equalizer />
         <div style={{ position: 'absolute', top: '2rem', right: '2rem', fontFamily: 'monospace', fontSize: '0.75rem', color: color || 'var(--text-color)', opacity: 0.7, textAlign: 'right', transition: 'color 0.5s ease' }}>
-          SYS_M: AUDIO_LIB<br />
-          T_MODE: CASSETTE<br />
+          {mode === 'djing' ? 'SYS_M: DECK_A_B' : 'SYS_M: AUDIO_LIB'}<br />
+          {mode === 'djing' ? 'T_MODE: TURNTABLE // DJ' : 'T_MODE: CASSETTE // PROD'}<br />
           VIOLET/A
         </div>
       </div>

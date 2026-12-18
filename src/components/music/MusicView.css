@@ -1,0 +1,401 @@
+/* ============================================================
+   MUSIC VIEW — AVANT-GARDE CROSSFADER SELECTOR & DECK VIEWS
+   ============================================================ */
+
+.music-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem 2rem;
+  justify-items: center;
+  align-items: start;
+}
+
+@media (min-width: 600px) {
+  .music-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .music-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .music-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ============================================================
+   AVANT-GARDE ICON-BASED CROSSFADER SELECTOR
+   ============================================================ */
+.music-mode-switcher {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.75rem auto 2.25rem;
+  width: 100%;
+  max-width: 480px;
+}
+
+.crossfader-console {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.65rem, 2.5vw, 1.15rem);
+  padding: 0.65rem 0.9rem;
+  border-radius: 18px;
+  background: rgba(12, 12, 16, 0.58);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.deck-pad-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 92px;
+  padding: 0.6rem 0.85rem !important;
+  border-radius: 12px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: rgba(255, 255, 255, 0.62) !important;
+  font-family: 'JetBrains Mono', monospace;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.deck-pad-btn.active {
+  color: #ffffff !important;
+  border-color: var(--music-accent, #b566ff) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+@media (hover: hover) {
+  .deck-pad-btn:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    transform: translateY(-2px);
+  }
+}
+
+.deck-pad-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.deck-pad-tag {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.deck-pad-ch {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+}
+
+/* Tactile Crossfader Rail */
+.crossfader-rail-btn {
+  position: relative;
+  width: 96px;
+  height: 40px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .crossfader-rail-btn:hover {
+    background: transparent !important;
+    color: inherit !important;
+  }
+}
+
+.crossfader-slot {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+.crossfader-slot.is-dj {
+  justify-content: flex-end;
+}
+
+.crossfader-ticks {
+  position: absolute;
+  inset: -11px 8px;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.crossfader-ticks span {
+  width: 1px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.crossfader-ticks span:nth-child(4) {
+  height: 10px;
+  background: var(--music-accent, #b566ff);
+  opacity: 0.85;
+}
+
+.crossfader-knob {
+  position: relative;
+  z-index: 2;
+  width: 28px;
+  height: 34px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f6f6f8 0%, #c8cbd2 45%, #8f949e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crossfader-knob::after {
+  content: '';
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--music-accent, #b566ff);
+  box-shadow: 0 0 8px var(--music-accent, #b566ff);
+}
+
+.crossfader-quip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  text-align: center;
+  max-width: 92vw;
+}
+
+/* ============================================================
+   DJING VINYL DECK CARD
+   ============================================================ */
+.vinyl-deck-card {
+  position: relative;
+  width: 100%;
+  max-width: 290px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vinyl-disc {
+  position: relative;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #0e0e11 0%, #0e0e11 28%, transparent 28.5%),
+    repeating-radial-gradient(
+      circle at center,
+      #16161b 0px,
+      #16161b 2px,
+      #0c0c0f 3px,
+      #0c0c0f 5px
+    );
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* Iridescent vinyl specular sweep */
+.vinyl-disc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 35deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.14) 24deg,
+    transparent 52deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.12) 208deg,
+    transparent 236deg
+  );
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .vinyl-deck-card:hover .vinyl-disc {
+    animation: vinylSpin 3.4s linear infinite;
+    box-shadow:
+      0 16px 38px rgba(0, 0, 0, 0.65),
+      0 0 24px color-mix(in srgb, var(--music-accent, #b566ff) 38%, transparent);
+  }
+}
+
+.vinyl-center-label {
+  position: relative;
+  z-index: 2;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--music-accent, #b566ff);
+  color: #0b0b0e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem;
+  text-align: center;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.22);
+}
+
+.vinyl-spindle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #111;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  z-index: 3;
+}
+
+.vinyl-label-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-18px);
+}
+
+.vinyl-label-artist {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(18px);
+  opacity: 0.85;
+}
+
+.vinyl-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  padding: 0.55rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(12, 12, 16, 0.52);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 100%;
+  max-width: 250px;
+}
+
+.vinyl-meta-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.vinyl-meta-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  opacity: 0.78;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vinyl-bpm-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--music-accent, #b566ff);
+  color: var(--music-accent, #b566ff);
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 480px) {
+  .crossfader-console {
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .deck-pad-btn {
+    min-width: 78px;
+    padding: 0.5rem 0.6rem !important;
+  }
+
+  .crossfader-rail-btn {
+    width: 74px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-deck-card:hover .vinyl-disc {
+    animation: none;
+  }
+}

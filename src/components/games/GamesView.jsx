@@ -1,7 +1,20 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaTimes, FaPlay, FaTint, FaSeedling, FaSun, FaCloud, FaHeart, FaGamepad } from 'react-icons/fa';
+import { useQuery } from '@tanstack/react-query';
+import {
+  FaTimes,
+  FaPlay,
+  FaTint,
+  FaSeedling,
+  FaSun,
+  FaCloud,
+  FaHeart,
+  FaGamepad,
+  FaChevronLeft,
+  FaChevronRight
+} from 'react-icons/fa';
 import { useLanguage } from '../../contexts/LanguageContext';
+import api from '../../api';
 import PageWrapper from '../PageWrapper';
 import BackButton from '../BackButton';
 import './GamesView.css';
@@ -14,18 +27,102 @@ const THEMES = [
   { id: 'girlypop', name: 'Girlypop', icon: FaHeart, c1: '#ff0844', c2: '#ffb199', c3: '#fbc2eb', c4: '#a6c1ee', p1: '#ff0844', p2: '#ffb199' }
 ];
 
+const DEFAULT_JAM_DOG = {
+  _id: 'default-jam-dog',
+  title: 'JAM-DOG',
+  genreEn: 'Stealth Collectathon Parody',
+  genreEs: 'Parodia de Sigilo y Recolección',
+  descriptionEn:
+    "JAM-DOG is a small proof-of-concept collectathon demo about a dog who has to collect the ingredients to make a peanut butter and jelly sandwich without his owner noticing, inspired by and acting as a parody of Metal Gear's stealth mechanics.",
+  descriptionEs:
+    'JAM-DOG es una pequeña demo de prueba de concepto del genero collectathon sobre un perro que tiene que recolectar los ingredientes para hacer un sandwich de mantequilla de mani y mermelada sin que su dueño lo note, inspirado y siendo una parodia de las mecanicas de sigilo de Metal Gear.',
+  previewVideoUrl: 'https://www.youtube.com/embed/YYUzG0kSPNc?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&playlist=YYUzG0kSPNc',
+  playEmbedUrl: 'https://play.unity.com/api/v1/games/game/5b9d3b61-8f55-4209-87c5-d6989ecadd0b/build/latest/frame',
+  externalUrl: 'https://play.unity.com/en/games/5b9d3b61-8f55-4209-87c5-d6989ecadd0b/jam-dog',
+  externalLabelEn: 'Go to Unity',
+  externalLabelEs: 'Ir a Unity'
+};
 
+function parsePreviewMedia(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return { type: 'none', src: '' };
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { type: 'none', src: '' };
+
+  // Match raw 11-character YouTube ID
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return {
+      type: 'youtube',
+      src: `https://www.youtube.com/embed/${trimmed}?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&playlist=${trimmed}`
+    };
+  }
+
+  // Match YouTube watch / share / shorts / embed URLs
+  const ytMatch = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  if (ytMatch && ytMatch[1]) {
+    const id = ytMatch[1];
+    return {
+      type: 'youtube',
+      src: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&playlist=${id}`
+    };
+  }
+
+  // Direct video file (MP4, WebM, MOV, Supabase Storage, etc.)
+  return { type: 'video', src: trimmed };
+}
 
 export default function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(0);
 
+  // Fetch user-created games from DB while keeping JAM-DOG intact as default
+  const { data: dbGames = [] } = useQuery({
+    queryKey: ['games'],
+    queryFn: async () => {
+      try {
+        const res = await api.get('/games', { ignoreGlobalError: true });
+        return Array.isArray(res.data) ? res.data : [];
+      } catch {
+        return [];
+      }
+    }
+  });
+
+  const gamesList = useMemo(() => {
+    if (!dbGames || dbGames.length === 0) return [DEFAULT_JAM_DOG];
+    const hasCustomJamDog = dbGames.some(
+      (g) => g.title && g.title.trim().toLowerCase() === 'jam-dog'
+    );
+    return hasCustomJamDog ? dbGames : [DEFAULT_JAM_DOG, ...dbGames];
+  }, [dbGames]);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [screenIndex, setScreenIndex] = useState(0);
+  const [slideDir, setSlideDir] = useState(1);
+  // CRT iMac screen power state: 'on' | 'power-off' | 'off' | 'power-on'
+  const [crtPhase, setCrtPhase] = useState('on');
+  const crtTimersRef = useRef([]);
+
+  const clearCrtTimers = useCallback(() => {
+    crtTimersRef.current.forEach((id) => clearTimeout(id));
+    crtTimersRef.current = [];
+  }, []);
+
+  useEffect(() => () => clearCrtTimers(), [clearCrtTimers]);
+
+  // Keep indices safely clamped if gamesList updates
+  const safeActiveIdx = activeIndex < gamesList.length ? activeIndex : 0;
+  const safeScreenIdx = screenIndex < gamesList.length ? screenIndex : 0;
+  const activeGame = gamesList[safeActiveIdx] || DEFAULT_JAM_DOG;
+  const screenGame = gamesList[safeScreenIdx] || DEFAULT_JAM_DOG;
+
   const activeTheme = THEMES[themeIdx];
   const ThemeIcon = activeTheme.icon;
 
   // Generate randomized razor-thin light rays
-  const rapidRays = React.useMemo(() => {
+  const rapidRays = useMemo(() => {
     return Array.from({ length: 6 }).map(() => ({
       top: `${Math.random() * 100}%`,
       duration: `${Math.random() * 6 + 4}s`,
@@ -36,7 +133,7 @@ export default function GamesView() {
   }, []);
 
   // Generate stable bubbles so they don't scramble on re-render
-  const aeroBubbles = React.useMemo(() => {
+  const aeroBubbles = useMemo(() => {
     return Array.from({ length: 15 }).map(() => {
       const size = `${Math.random() * 60 + 20}px`;
       return {
@@ -63,12 +160,66 @@ export default function GamesView() {
     setThemeIdx((prev) => (prev + 1) % THEMES.length);
   };
 
+  // Switch slide: animate info + power off iMac CRT -> swap preview video -> power on CRT
+  const switchSlide = useCallback(
+    (delta) => {
+      if (gamesList.length <= 1) return;
+      clearCrtTimers();
+      const nextIdx = (safeActiveIdx + delta + gamesList.length) % gamesList.length;
+
+      setSlideDir(delta >= 0 ? 1 : -1);
+      setActiveIndex(nextIdx);
+      setCrtPhase('power-off');
+
+      // 1. After CRT collapses to dot & powers off, swap the preview video on the dark tube
+      crtTimersRef.current.push(
+        setTimeout(() => {
+          setCrtPhase('off');
+          setScreenIndex(nextIdx);
+
+          // 2. Brief black tube pause, then power CRT back on with the new preview video
+          crtTimersRef.current.push(
+            setTimeout(() => {
+              setCrtPhase('power-on');
+
+              // 3. Settle cleanly to steady 'on' state
+              crtTimersRef.current.push(
+                setTimeout(() => {
+                  setCrtPhase('on');
+                }, 460)
+              );
+            }, 190)
+          );
+        }, 350)
+      );
+    },
+    [gamesList.length, safeActiveIdx, clearCrtTimers]
+  );
+
+  // Keyboard arrow navigation when multiple games exist
+  useEffect(() => {
+    if (gamesList.length <= 1 || isModalOpen) return;
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        switchSlide(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        switchSlide(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [gamesList.length, isModalOpen, switchSlide]);
+
   const [clutterItems, setClutterItems] = useState([]);
   const [graphicItems, setGraphicItems] = useState([]);
 
   useEffect(() => {
     const isMobile = window.innerWidth < 900;
-    
+
     // Dynamic positions for clutter
     setClutterItems([
       { src: '/games/ps2.png', top: isMobile ? '2%' : '5%', left: isMobile ? '2%' : '5%', width: isMobile ? '180px' : '300px', transform: 'rotate(-15deg)' },
@@ -92,12 +243,35 @@ export default function GamesView() {
     ]);
   }, []);
 
+  const previewMedia = useMemo(
+    () => parsePreviewMedia(screenGame.previewVideoUrl),
+    [screenGame.previewVideoUrl]
+  );
+
+  const genreLabel =
+    language === 'EN'
+      ? activeGame.genreEn || activeGame.genreEs
+      : activeGame.genreEs || activeGame.genreEn;
+
+  const descriptionText =
+    language === 'EN'
+      ? activeGame.descriptionEn || activeGame.descriptionEs
+      : activeGame.descriptionEs || activeGame.descriptionEn;
+
+  const mobileHref = activeGame.externalUrl || activeGame.playEmbedUrl;
+  const mobileLabel =
+    language === 'EN'
+      ? activeGame.externalLabelEn || (mobileHref?.includes('unity.com') ? 'Go to Unity' : 'Play Game')
+      : activeGame.externalLabelEs || (mobileHref?.includes('unity.com') ? 'Ir a Unity' : 'Jugar');
+
+  const slideCounter = `${String(safeActiveIdx + 1).padStart(2, '0')} / ${String(gamesList.length).padStart(2, '0')}`;
+
   return (
     <PageWrapper className="games-page">
       <BackButton />
-      <div 
+      <div
         className="games-wall"
-        style={{ 
+        style={{
           '--theme-c1': activeTheme.c1,
           '--theme-c2': activeTheme.c2,
           '--theme-c3': activeTheme.c3,
@@ -115,7 +289,7 @@ export default function GamesView() {
           <div className="aurora-ray ray-4"></div>
 
           {rapidRays.map((ray, i) => (
-            <div 
+            <div
               key={`ray-${i}`}
               className="aurora-ray sharp-ray"
               style={{
@@ -129,7 +303,7 @@ export default function GamesView() {
           ))}
           <div className="aero-bubbles">
             {aeroBubbles.map((bubble, i) => (
-              <div 
+              <div
                 key={`bubble-${i}`}
                 className="aero-bubble"
                 style={{
@@ -147,15 +321,15 @@ export default function GamesView() {
         </div>
 
         {/* Theme Cycler */}
-        <motion.button 
-          className="theme-cycler-btn frutiger-button" 
+        <motion.button
+          className="theme-cycler-btn frutiger-button"
           onClick={cycleTheme}
           style={{ '--theme-p1': activeTheme.p1, '--theme-p2': activeTheme.p2, zIndex: 20 }}
           initial={{ opacity: 0, scale: 0.8, filter: 'blur(10px)' }}
           animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
           transition={{ duration: 1, delay: 0.8, type: 'spring', bounce: 0.5 }}
         >
-          <ThemeIcon className="theme-icon" /> 
+          <ThemeIcon className="theme-icon" />
           <span className="theme-text">Vibe: {activeTheme.name}</span>
         </motion.button>
 
@@ -169,7 +343,7 @@ export default function GamesView() {
               transition={{ duration: 1.2, delay: i * 0.15, type: 'spring', bounce: 0.4 }}
               style={{ position: 'absolute', top: item.top, bottom: item.bottom, left: item.left, right: item.right, width: item.width }}
             >
-              <img src={item.src} className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
+              <img src={item.src} alt="" className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
             </motion.div>
           ))}
         </div>
@@ -184,82 +358,108 @@ export default function GamesView() {
               transition={{ duration: 1, delay: 0.3 + i * 0.1, type: 'spring', bounce: 0.5 }}
               style={{ position: 'absolute', top: g.style.top, bottom: g.style.bottom, left: g.style.left, right: g.style.right, width: g.style.width }}
             >
-              <img src={`/games/graphics/${g.src}`} className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
+              <img src={`/games/graphics/${g.src}`} alt="" className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
             </motion.div>
           ))}
         </div>
 
-
-
-        
-
         <div className="games-container">
           <div className="games-info">
-            <div className="games-text-content">
-              <motion.h1 
-                className="games-title"
-                initial={{ opacity: 0, y: -40, filter: 'blur(10px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 1, delay: 0.2, type: 'spring', bounce: 0.4 }}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeGame._id || activeGame.title}
+                initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
+                transition={{ duration: 0.36, ease: 'easeOut' }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
               >
-                JAM-DOG
-              </motion.h1>
-              
-              <motion.div 
-                className="games-desc"
-                initial={{ opacity: 0, y: 40, filter: 'blur(10px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 1, delay: 0.4, type: 'spring', bounce: 0.4 }}
-              >
-                <div className="games-genre-tag">
-                  <FaGamepad style={{ marginRight: '0.5rem', fontSize: '1.1em', verticalAlign: 'text-bottom' }} />
-                  {language === "EN" ? "Stealth Collectathon Parody" : "Parodia de Sigilo y Recolección"}
+                <div className="games-text-content">
+                  <h1 className="games-title">{activeGame.title}</h1>
+
+                  <div className="games-desc">
+                    {genreLabel && (
+                      <div className="games-genre-tag">
+                        <FaGamepad style={{ marginRight: '0.5rem', fontSize: '1.1em', verticalAlign: 'text-bottom' }} />
+                        {genreLabel}
+                      </div>
+                    )}
+                    <p>{descriptionText}</p>
+                  </div>
                 </div>
-                  <p>
-                    {language === 'EN' 
-                      ? "JAM-DOG is a small proof-of-concept collectathon demo about a dog who has to collect the ingredients to make a peanut butter and jelly sandwich without his owner noticing, inspired by and acting as a parody of Metal Gear's stealth mechanics."
-                      : "JAM-DOG es una pequeña demo de prueba de concepto del genero collectathon sobre un perro que tiene que recolectar los ingredientes para hacer un sandwich de mantequilla de mani y mermelada sin que su dueño lo note, inspirado y siendo una parodia de las mecanicas de sigilo de Metal Gear."}
-                  </p>
+
+                <div className="games-actions-row">
+                  {activeGame.playEmbedUrl ? (
+                    <button
+                      className="games-play-btn desktop-play-btn frutiger-button"
+                      onClick={() => setIsModalOpen(true)}
+                    >
+                      <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
+                    </button>
+                  ) : activeGame.externalUrl ? (
+                    <a
+                      href={activeGame.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="games-play-btn desktop-play-btn frutiger-button"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
+                    </a>
+                  ) : null}
+
+                  {mobileHref && (
+                    <a
+                      href={mobileHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="games-play-btn mobile-play-btn frutiger-button"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <FaPlay style={{ fontSize: '0.9em' }} /> {mobileLabel}
+                    </a>
+                  )}
+                </div>
               </motion.div>
-            </div>
+            </AnimatePresence>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-              transition={{ duration: 1, delay: 0.6, type: 'spring', bounce: 0.5 }}
-            >
-              <button 
-                className="games-play-btn desktop-play-btn frutiger-button"
-                onClick={() => setIsModalOpen(true)}
-              >
-                <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
-              </button>
-
-              <a 
-                href="https://play.unity.com/en/games/5b9d3b61-8f55-4209-87c5-d6989ecadd0b/jam-dog"
-                target="_blank"
-                rel="noreferrer"
-                className="games-play-btn mobile-play-btn frutiger-button"
-                style={{ textDecoration: 'none' }}
-              >
-                <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Go to Unity' : 'Ir a Unity'}
-              </a>
-            </motion.div>
+            {/* Slide Navigator (appears automatically once additional games exist in DB) */}
+            {gamesList.length > 1 && (
+              <div className="games-slide-nav" aria-label="Game slide navigation">
+                <button
+                  type="button"
+                  className="games-nav-arrow frutiger-button circle"
+                  onClick={() => switchSlide(-1)}
+                  aria-label="Previous game"
+                >
+                  <FaChevronLeft size={14} />
+                </button>
+                <span className="games-slide-counter">{slideCounter}</span>
+                <button
+                  type="button"
+                  className="games-nav-arrow frutiger-button circle"
+                  onClick={() => switchSlide(1)}
+                  aria-label="Next game"
+                >
+                  <FaChevronRight size={14} />
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="imac-container">
-            <motion.div 
+            <motion.div
               className="imac-wrapper"
               initial={{ opacity: 0, rotateY: -30, rotateX: 10, scale: 0.8, filter: 'blur(15px)' }}
               animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
-              transition={{ duration: 1.5, delay: 0.3, type: "spring", bounce: 0.4 }}
+              transition={{ duration: 1.5, delay: 0.3, type: 'spring', bounce: 0.4 }}
               style={{ willChange: 'transform' }}
             >
               {/* Fallback box if imacg3.png is missing. Add your PNG to public/imacg3.png! */}
               <div className="imac-image-placeholder">
-                <img 
-                  src="/games/imacg3.png" 
-                  alt="iMac G3" 
+                <img
+                  src="/games/imacg3.png"
+                  alt="iMac G3"
                   className="imac-image"
                   onError={(e) => {
                     e.target.style.display = 'none';
@@ -268,14 +468,34 @@ export default function GamesView() {
                 />
               </div>
 
-              <div className="imac-screen">
-                <iframe 
-                  className="crt-video"
-                  src={iframeLoaded ? "https://www.youtube.com/embed/YYUzG0kSPNc?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&playlist=YYUzG0kSPNc" : ""}
-                  title="Game Trailer"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                ></iframe>
+              <div className={`imac-screen crt-phase-${crtPhase}`}>
+                <div className="crt-tube-stage">
+                  {previewMedia.type === 'youtube' ? (
+                    <iframe
+                      key={previewMedia.src}
+                      className="crt-video"
+                      src={iframeLoaded ? previewMedia.src : ''}
+                      title={`${screenGame.title} Trailer`}
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    ></iframe>
+                  ) : previewMedia.type === 'video' ? (
+                    <video
+                      key={previewMedia.src}
+                      className="crt-video"
+                      src={previewMedia.src}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                    />
+                  ) : (
+                    <div className="crt-no-signal">NO SIGNAL</div>
+                  )}
+                </div>
+
+                {/* CRT phosphor collapse / bloom beam during power-off and power-on */}
+                <div className="crt-power-beam" aria-hidden="true" />
                 <div className="crt-glass"></div>
                 <div className="crt-glare"></div>
                 <div className="crt-static"></div>
@@ -285,43 +505,39 @@ export default function GamesView() {
         </div>
       </div>
 
-
-
       <AnimatePresence>
-        {isModalOpen && (
-          <motion.div 
+        {isModalOpen && activeGame.playEmbedUrl && (
+          <motion.div
             className="game-modal-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsModalOpen(false)}
-            style={{ 
+            style={{
               '--theme-p1': activeTheme.p1,
               '--theme-p2': activeTheme.p2
             }}
           >
-            <motion.div 
+            <motion.div
               className="game-modal-content"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
               <button className="game-modal-close frutiger-button circle" onClick={() => setIsModalOpen(false)}>
                 <FaTimes size={20} color="#ffffff" style={{ display: 'block' }} />
               </button>
-              
+
               <div className="game-iframe-wrapper">
-                <iframe 
+                <iframe
                   className="game-iframe"
-                  src="https://play.unity.com/api/v1/games/game/5b9d3b61-8f55-4209-87c5-d6989ecadd0b/build/latest/frame" 
-                  title="JAM-DOG"
+                  src={activeGame.playEmbedUrl}
+                  title={activeGame.title}
                   frameBorder="0"
                   allow="autoplay; fullscreen; encrypted-media"
                 ></iframe>
               </div>
-
-              
             </motion.div>
           </motion.div>
         )}
@@ -329,4 +545,3 @@ export default function GamesView() {
     </PageWrapper>
   );
 }
-

@@ -641,3 +641,230 @@
   .mobile-play-btn { display: flex !important; }
 }
 
+/* ========================================= */
+/* GAME SLIDE NAVIGATOR                      */
+/* ========================================= */
+.games-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.games-slide-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+  align-self: flex-start;
+  padding: 0.45rem 0.65rem;
+  border-radius: 50px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 4px rgba(255, 255, 255, 0.6);
+}
+
+.games-nav-arrow {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--theme-p1), var(--theme-p2));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .games-nav-arrow:hover {
+    transform: scale(1.1);
+    background: linear-gradient(135deg, var(--theme-p1), var(--theme-p2));
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+  }
+}
+
+.games-nav-arrow:active {
+  transform: scale(0.94);
+}
+
+.games-slide-counter {
+  font-family: 'Russo One', var(--font-sans), sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  min-width: 4.5ch;
+  text-align: center;
+  user-select: none;
+}
+
+@media (max-width: 900px) {
+  .games-slide-nav {
+    align-self: center;
+  }
+}
+
+/* ========================================= */
+/* IMAC G3 CRT POWER-OFF / POWER-ON EFFECT   */
+/* ========================================= */
+.crt-tube-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+}
+
+.crt-no-signal {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #06090e;
+  color: rgba(160, 225, 255, 0.72);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+}
+
+.crt-power-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #ffffff 0%, #c8f3ff 35%, rgba(160, 230, 255, 0) 75%);
+}
+
+/* Phase 1: Power Off — vertical collapse to horizontal scanline, then center dot, then black */
+.imac-screen.crt-phase-power-off .crt-tube-stage {
+  animation: crtTubeOff 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.imac-screen.crt-phase-power-off .crt-power-beam {
+  animation: crtBeamOff 350ms ease-out forwards;
+}
+
+/* Phase 2: Dark powered-off tube while video swaps */
+.imac-screen.crt-phase-off .crt-tube-stage {
+  opacity: 0;
+  transform: scale(0.02, 0.01);
+}
+
+.imac-screen.crt-phase-off .crt-static {
+  opacity: 0.03;
+}
+
+/* Phase 3: Power On — center dot flashes into horizontal scanline and blooms vertically */
+.imac-screen.crt-phase-power-on .crt-tube-stage {
+  animation: crtTubeOn 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.imac-screen.crt-phase-power-on .crt-power-beam {
+  animation: crtBeamOn 450ms ease-out forwards;
+}
+
+.imac-screen.crt-phase-power-on .crt-static {
+  animation: staticNoise 0.1s steps(2) infinite, crtStaticBurst 450ms ease-out forwards;
+}
+
+@keyframes crtTubeOff {
+  0% {
+    transform: scale(1, 1);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  42% {
+    transform: scale(1.06, 0.018);
+    filter: brightness(2.6) contrast(1.4);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(0.04, 0.018);
+    filter: brightness(3.2);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.005, 0.005);
+    filter: brightness(0);
+    opacity: 0;
+  }
+}
+
+@keyframes crtBeamOff {
+  0% {
+    opacity: 0;
+    transform: scale(1, 1);
+  }
+  38% {
+    opacity: 0.92;
+    transform: scale(1, 0.03);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(0.08, 0.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.01, 0.01);
+  }
+}
+
+@keyframes crtTubeOn {
+  0% {
+    transform: scale(0.02, 0.012);
+    filter: brightness(3.2);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(1.04, 0.022);
+    filter: brightness(2.4);
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1, 1.03);
+    filter: brightness(1.35);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1, 1);
+    filter: brightness(1);
+    opacity: 1;
+  }
+}
+
+@keyframes crtBeamOn {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.05, 0.05);
+  }
+  28% {
+    opacity: 0.88;
+    transform: scale(1, 0.04);
+  }
+  65% {
+    opacity: 0.3;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes crtStaticBurst {
+  0% { opacity: 0.65; }
+  100% { opacity: 0.15; }
+}
+
+
