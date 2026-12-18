@@ -76,7 +76,7 @@
   justify-content: stretch;
 }
 
-/* Actual concave morphing warp applied to the terminal stage */
+/* Actual concave morphing warp applied to the terminal stage (desktop & mobile) */
 .concave-warped-layer {
   position: relative;
   flex: 1;
@@ -84,9 +84,9 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   -webkit-filter: url(#dev-concave-warp);
   filter: url(#dev-concave-warp);
-  will-change: filter;
 }
 
 /* On-demand Bayer 8x8 dither transition overlay (0% CPU when idle) */
@@ -665,7 +665,7 @@
 /* ============================================================
    RESPONSIVE BREAKPOINTS
    ============================================================ */
-@media (max-width: 960px), (hover: none) {
+@media (max-width: 960px) {
   /* Lock shell to real dynamic viewport on mobile so touch scrolling never clips the bottom */
   .concave-screen-shell {
     top: 0;
@@ -674,14 +674,6 @@
     right: 0;
     width: 100vw;
     height: 100dvh;
-  }
-
-  /* Disable SVG filter on mobile scroll wrapper (fixes iOS Safari/Chrome scroll clipping & lets 3D concave drum render natively) */
-  .concave-warped-layer {
-    -webkit-filter: none;
-    filter: none;
-    will-change: auto;
-    overflow: hidden;
   }
 
   .dev-header {
@@ -695,7 +687,7 @@
   .dev-terminal-canvas {
     flex: 1;
     min-height: 0;
-    height: auto;
+    height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -720,13 +712,6 @@
     gap: 1.25rem;
   }
 
-  .dev-head-area,
-  .dev-media-area,
-  .dev-details-area {
-    transform-origin: center center;
-    will-change: transform;
-  }
-
   /* On mobile, hide inline live link and float it on the image preview card */
   .dev-desktop-live-link {
     display: none !important;
@@ -741,24 +726,6 @@
     background: rgba(4, 8, 6, 0.8) !important;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-  }
-
-  /* Pronounced symmetrical concave lens curvature shading + curved glass arcs for mobile */
-  .concave-depth-vignette {
-    inset: -2%;
-    background:
-      /* Symmetrical inward-bowing concave horizon shadows at top & bottom */
-      radial-gradient(ellipse 130% 18% at 50% 0%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 100%),
-      radial-gradient(ellipse 130% 18% at 50% 100%, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 100%),
-      /* Symmetrical concave side-wing cylindrical shadows at left & right */
-      radial-gradient(ellipse 20% 115% at 0% 50%, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0.22) 55%, transparent 100%),
-      radial-gradient(ellipse 20% 115% at 100% 50%, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0.22) 55%, transparent 100%),
-      /* Curved glass reflection arcs near top & bottom */
-      radial-gradient(ellipse 88% 8% at 50% 6%, rgba(var(--term-rgb), 0.08) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 80%),
-      radial-gradient(ellipse 88% 8% at 50% 94%, rgba(var(--term-rgb), 0.06) 0%, rgba(255, 255, 255, 0.03) 45%, transparent 80%);
-    box-shadow:
-      inset 0 0 54px rgba(0, 0, 0, 0.92),
-      inset 0 0 110px rgba(0, 0, 0, 0.45);
   }
 }
 

@@ -174,35 +174,50 @@ export default function DevView() {
   const [transitionDir, setTransitionDir] = useState(1);
   const warpedLayerRef = useRef(null);
   const scrollCanvasRef = useRef(null);
-  const headAreaRef = useRef(null);
-  const mediaAreaRef = useRef(null);
-  const detailsAreaRef = useRef(null);
   const [warpDims, setWarpDims] = useState(() => {
-    if (typeof window === 'undefined') return { w: 1540, h: 860, scale: 34 };
+    if (typeof window === 'undefined') return { w: 1540, h: 860, scale: 36 };
+    const isMobile = window.innerWidth <= 960;
+    const w = Math.round(window.innerWidth * (isMobile ? 1 : 1.07));
+    const h = Math.round(window.innerHeight * (isMobile ? 1 : 1.07) - 80);
     return {
-      w: Math.round(window.innerWidth * 1.07),
-      h: Math.round(window.innerHeight * 1.07 - 80),
-      scale: 34
+      w,
+      h,
+      scale: isMobile ? Math.max(28, Math.round(Math.min(w, h) * 0.08)) : 36
     };
   });
 
-  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges (desktop)
+  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges
   const displacementMapUrl = useMemo(() => createConcaveDisplacementDataUrl(512), []);
 
   useEffect(() => {
+    const el = warpedLayerRef.current;
+    if (!el) return;
+
     const syncWarpDims = () => {
-      const rect = warpedLayerRef.current?.getBoundingClientRect();
-      if (rect && rect.width > 0 && rect.height > 0) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const isMobile = window.innerWidth <= 960;
+        const w = Math.round(rect.width);
+        const h = Math.round(rect.height);
         setWarpDims({
-          w: Math.round(rect.width),
-          h: Math.round(rect.height),
-          scale: 34
+          w,
+          h,
+          scale: isMobile ? Math.max(28, Math.round(Math.min(w, h) * 0.08)) : 36
         });
       }
     };
+
     syncWarpDims();
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncWarpDims);
+      ro.observe(el);
+    }
     window.addEventListener('resize', syncWarpDims);
-    return () => window.removeEventListener('resize', syncWarpDims);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', syncWarpDims);
+    };
   }, []);
 
   // Typewriting command + title animation state
@@ -210,58 +225,6 @@ export default function DevView() {
   const [typedTitle, setTypedTitle] = useState('');
   const [animPhase, setAnimPhase] = useState('idle'); // 'typing-cmd' | 'typing-title' | 'idle'
   const [contentVisible, setContentVisible] = useState(true);
-
-  // Native 3D concave drum curvature on mobile (works on iOS Safari/WebKit & Android Chrome without breaking scroll)
-  useEffect(() => {
-    const scroller = scrollCanvasRef.current;
-    if (!scroller) return;
-
-    let rafId = 0;
-    const isMobileMode = () =>
-      window.innerWidth <= 960 || window.matchMedia('(hover: none)').matches;
-
-    const applyCurve = () => {
-      rafId = 0;
-      const sections = [headAreaRef.current, mediaAreaRef.current, detailsAreaRef.current].filter(Boolean);
-
-      if (!isMobileMode()) {
-        sections.forEach((el) => {
-          el.style.transform = '';
-        });
-        return;
-      }
-
-      const viewH = scroller.clientHeight || window.innerHeight;
-      const halfH = Math.max(1, viewH * 0.5);
-      const scrollTop = scroller.scrollTop;
-
-      sections.forEach((el) => {
-        const elCenter = el.offsetTop + el.offsetHeight * 0.5 - scrollTop;
-        // Normalized vertical position in viewport: -1 (top) .. 0 (center) .. +1 (bottom)
-        const ny = Math.max(-1, Math.min(1, (elCenter - halfH) / halfH));
-        // True concave bowl: top tilts top-edge forward (-deg), center sits recessed (0deg), bottom tilts bottom-edge forward (+deg)
-        const rotX = (ny * 14).toFixed(2);
-        const scale = (0.94 + ny * ny * 0.06).toFixed(4);
-        el.style.transform = `perspective(600px) rotateX(${rotX}deg) scale(${scale})`;
-      });
-    };
-
-    const scheduleCurve = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(applyCurve);
-      }
-    };
-
-    applyCurve();
-    scroller.addEventListener('scroll', scheduleCurve, { passive: true });
-    window.addEventListener('resize', scheduleCurve);
-
-    return () => {
-      scroller.removeEventListener('scroll', scheduleCurve);
-      window.removeEventListener('resize', scheduleCurve);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [activeIndex, isLoading, contentVisible]);
 
   const timersRef = useRef([]);
   const activeSlideIndexRef = useRef(0);
@@ -484,14 +447,9 @@ export default function DevView() {
                   preserveAspectRatio="none"
                   result="concaveMap"
                 />
-                <feGaussianBlur
-                  in="concaveMap"
-                  stdDeviation="1.5"
-                  result="smoothConcaveMap"
-                />
                 <feDisplacementMap
                   in="SourceGraphic"
-                  in2="smoothConcaveMap"
+                  in2="concaveMap"
                   scale={warpDims.scale}
                   xChannelSelector="R"
                   yChannelSelector="G"
@@ -556,7 +514,7 @@ export default function DevView() {
             ) : (
               <main className="dev-body">
                 {/* Area 1: Terminal Prompt & Animated Project Title */}
-                <section ref={headAreaRef} className="dev-head-area" aria-live="polite">
+                <section className="dev-head-area" aria-live="polite">
                   <div className="dev-prompt-block">
                     <div className="dev-prompt-active">
                       <span className="dev-prompt-prefix">violet@paths:~/dev$</span>
@@ -576,7 +534,7 @@ export default function DevView() {
                 </section>
 
                 {/* Area 2: Stack/Year, Brief, Links (desktop live + source), and Minimal Pager */}
-                <section ref={detailsAreaRef} className="dev-details-area">
+                <section className="dev-details-area">
                   <AnimatePresence mode="wait">
                     {contentVisible && (
                       <motion.div
@@ -649,7 +607,7 @@ export default function DevView() {
                 </section>
 
                 {/* Area 3: Screenshot Space (with mobile-only floating live/ver app button) */}
-                <section ref={mediaAreaRef} className="dev-media-area">
+                <section className="dev-media-area">
                   <div className={`dev-media-slot ${currentSlide.image ? 'has-image' : 'empty'}`}>
                     <AnimatePresence mode="wait">
                       {contentVisible && (
