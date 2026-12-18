@@ -185,8 +185,8 @@ export default function DevView() {
     };
   });
 
-  // Generate symmetrical concave displacement map once
-  const displacementMapUrl = useMemo(() => createConcaveDisplacementDataUrl(256), []);
+  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges
+  const displacementMapUrl = useMemo(() => createConcaveDisplacementDataUrl(512), []);
 
   useEffect(() => {
     const syncWarpDims = () => {
@@ -433,9 +433,14 @@ export default function DevView() {
                   preserveAspectRatio="none"
                   result="concaveMap"
                 />
+                <feGaussianBlur
+                  in="concaveMap"
+                  stdDeviation="1.5"
+                  result="smoothConcaveMap"
+                />
                 <feDisplacementMap
                   in="SourceGraphic"
-                  in2="concaveMap"
+                  in2="smoothConcaveMap"
                   scale={warpDims.scale}
                   xChannelSelector="R"
                   yChannelSelector="G"
@@ -547,7 +552,7 @@ export default function DevView() {
                                 href={currentSlide.liveUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="dev-link-item"
+                                className="dev-link-item dev-link-primary"
                               >
                                 <FaExternalLinkAlt size={10} />
                                 <span>{language === 'EN' ? 'live' : 'ver app'}</span>
