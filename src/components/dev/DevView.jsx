@@ -205,6 +205,12 @@ export default function DevView() {
     return () => window.removeEventListener('resize', syncWarpDims);
   }, []);
 
+  // Typewriting command + title animation state
+  const [typedCommand, setTypedCommand] = useState('');
+  const [typedTitle, setTypedTitle] = useState('');
+  const [animPhase, setAnimPhase] = useState('idle'); // 'typing-cmd' | 'typing-title' | 'idle'
+  const [contentVisible, setContentVisible] = useState(true);
+
   // Native 3D concave drum curvature on mobile (works on iOS Safari/WebKit & Android Chrome without breaking scroll)
   useEffect(() => {
     const scroller = scrollCanvasRef.current;
@@ -256,12 +262,6 @@ export default function DevView() {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [activeIndex, isLoading, contentVisible]);
-
-  // Typewriting command + title animation state
-  const [typedCommand, setTypedCommand] = useState('');
-  const [typedTitle, setTypedTitle] = useState('');
-  const [animPhase, setAnimPhase] = useState('idle'); // 'typing-cmd' | 'typing-title' | 'idle'
-  const [contentVisible, setContentVisible] = useState(true);
 
   const timersRef = useRef([]);
   const activeSlideIndexRef = useRef(0);
