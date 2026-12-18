@@ -173,29 +173,30 @@ export default function DevView() {
   const [transitionSeq, setTransitionSeq] = useState(0);
   const [transitionDir, setTransitionDir] = useState(1);
   const warpedLayerRef = useRef(null);
+  const scrollCanvasRef = useRef(null);
+  const headAreaRef = useRef(null);
+  const mediaAreaRef = useRef(null);
+  const detailsAreaRef = useRef(null);
   const [warpDims, setWarpDims] = useState(() => {
     if (typeof window === 'undefined') return { w: 1540, h: 860, scale: 34 };
-    const isMobile = window.innerWidth < 640;
-    const factor = isMobile ? 1.05 : 1.07;
     return {
-      w: Math.round(window.innerWidth * factor),
-      h: Math.round(window.innerHeight * factor - 80),
-      scale: isMobile ? 28 : 34
+      w: Math.round(window.innerWidth * 1.07),
+      h: Math.round(window.innerHeight * 1.07 - 80),
+      scale: 34
     };
   });
 
-  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges
+  // Generate high-res symmetrical concave displacement map once for smooth anti-aliased edges (desktop)
   const displacementMapUrl = useMemo(() => createConcaveDisplacementDataUrl(512), []);
 
   useEffect(() => {
     const syncWarpDims = () => {
-      const isMobile = window.innerWidth < 640;
       const rect = warpedLayerRef.current?.getBoundingClientRect();
       if (rect && rect.width > 0 && rect.height > 0) {
         setWarpDims({
           w: Math.round(rect.width),
           h: Math.round(rect.height),
-          scale: isMobile ? 28 : 34
+          scale: 34
         });
       }
     };
@@ -203,6 +204,58 @@ export default function DevView() {
     window.addEventListener('resize', syncWarpDims);
     return () => window.removeEventListener('resize', syncWarpDims);
   }, []);
+
+  // Native 3D concave drum curvature on mobile (works on iOS Safari/WebKit & Android Chrome without breaking scroll)
+  useEffect(() => {
+    const scroller = scrollCanvasRef.current;
+    if (!scroller) return;
+
+    let rafId = 0;
+    const isMobileMode = () =>
+      window.innerWidth <= 960 || window.matchMedia('(hover: none)').matches;
+
+    const applyCurve = () => {
+      rafId = 0;
+      const sections = [headAreaRef.current, mediaAreaRef.current, detailsAreaRef.current].filter(Boolean);
+
+      if (!isMobileMode()) {
+        sections.forEach((el) => {
+          el.style.transform = '';
+        });
+        return;
+      }
+
+      const viewH = scroller.clientHeight || window.innerHeight;
+      const halfH = Math.max(1, viewH * 0.5);
+      const scrollTop = scroller.scrollTop;
+
+      sections.forEach((el) => {
+        const elCenter = el.offsetTop + el.offsetHeight * 0.5 - scrollTop;
+        // Normalized vertical position in viewport: -1 (top) .. 0 (center) .. +1 (bottom)
+        const ny = Math.max(-1, Math.min(1, (elCenter - halfH) / halfH));
+        // True concave bowl: top tilts top-edge forward (-deg), center sits recessed (0deg), bottom tilts bottom-edge forward (+deg)
+        const rotX = (ny * 14).toFixed(2);
+        const scale = (0.94 + ny * ny * 0.06).toFixed(4);
+        el.style.transform = `perspective(600px) rotateX(${rotX}deg) scale(${scale})`;
+      });
+    };
+
+    const scheduleCurve = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(applyCurve);
+      }
+    };
+
+    applyCurve();
+    scroller.addEventListener('scroll', scheduleCurve, { passive: true });
+    window.addEventListener('resize', scheduleCurve);
+
+    return () => {
+      scroller.removeEventListener('scroll', scheduleCurve);
+      window.removeEventListener('resize', scheduleCurve);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [activeIndex, isLoading, contentVisible]);
 
   // Typewriting command + title animation state
   const [typedCommand, setTypedCommand] = useState('');
@@ -256,6 +309,9 @@ export default function DevView() {
 
       setActiveIndex(targetIdx);
       activeSlideIndexRef.current = targetIdx;
+      if (scrollCanvasRef.current) {
+        scrollCanvasRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       setTypedCommand('');
       setTypedTitle('');
       setContentVisible(false);
@@ -488,7 +544,7 @@ export default function DevView() {
 
         {/* Content layer morphed by the symmetrical concave warp */}
         <div ref={warpedLayerRef} className="concave-warped-layer">
-          <div className="dev-terminal-canvas">
+          <div ref={scrollCanvasRef} className="dev-terminal-canvas">
             {/* Unified Minimal Terminal Body */}
             {isLoading ? (
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', opacity: 0.75 }}>
@@ -500,7 +556,7 @@ export default function DevView() {
             ) : (
               <main className="dev-body">
                 {/* Area 1: Terminal Prompt & Animated Project Title */}
-                <section className="dev-head-area" aria-live="polite">
+                <section ref={headAreaRef} className="dev-head-area" aria-live="polite">
                   <div className="dev-prompt-block">
                     <div className="dev-prompt-active">
                       <span className="dev-prompt-prefix">violet@paths:~/dev$</span>
@@ -520,7 +576,7 @@ export default function DevView() {
                 </section>
 
                 {/* Area 2: Stack/Year, Brief, Links (desktop live + source), and Minimal Pager */}
-                <section className="dev-details-area">
+                <section ref={detailsAreaRef} className="dev-details-area">
                   <AnimatePresence mode="wait">
                     {contentVisible && (
                       <motion.div
@@ -593,7 +649,7 @@ export default function DevView() {
                 </section>
 
                 {/* Area 3: Screenshot Space (with mobile-only floating live/ver app button) */}
-                <section className="dev-media-area">
+                <section ref={mediaAreaRef} className="dev-media-area">
                   <div className={`dev-media-slot ${currentSlide.image ? 'has-image' : 'empty'}`}>
                     <AnimatePresence mode="wait">
                       {contentVisible && (
