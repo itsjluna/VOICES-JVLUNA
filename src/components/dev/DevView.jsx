@@ -93,13 +93,12 @@ function slugifyTitle(title) {
     .slice(0, 32) || 'project';
 }
 
-function buildSlideCommand(slide, index, language) {
+function buildSlideCommand(slide, language) {
   if (slide.command && slide.command.trim()) {
     return slide.command.trim();
   }
   const title = language === 'ES' && slide.titleEs ? slide.titleEs : slide.titleEn;
-  const num = String(index + 1).padStart(2, '0');
-  return `./open --slide ${num} "${slugifyTitle(title)}"`;
+  return `./open "${slugifyTitle(title)}"`;
 }
 
 /**
@@ -181,7 +180,7 @@ export default function DevView() {
     return {
       w: Math.round(window.innerWidth * factor),
       h: Math.round(window.innerHeight * factor - 80),
-      scale: isMobile ? 16 : 34
+      scale: isMobile ? 28 : 34
     };
   });
 
@@ -196,7 +195,7 @@ export default function DevView() {
         setWarpDims({
           w: Math.round(rect.width),
           h: Math.round(rect.height),
-          scale: isMobile ? 16 : 34
+          scale: isMobile ? 28 : 34
         });
       }
     };
@@ -206,7 +205,6 @@ export default function DevView() {
   }, []);
 
   // Typewriting command + title animation state
-  const [prevCommand, setPrevCommand] = useState('systemctl status dev.service');
   const [typedCommand, setTypedCommand] = useState('');
   const [typedTitle, setTypedTitle] = useState('');
   const [animPhase, setAnimPhase] = useState('idle'); // 'typing-cmd' | 'typing-title' | 'idle'
@@ -247,18 +245,14 @@ export default function DevView() {
   };
 
   const runSlideTransition = useCallback(
-    (targetIdx, list, lang, previousCmdText) => {
+    (targetIdx, list, lang) => {
       clearTimers();
       const slide = list[targetIdx];
       if (!slide) return;
 
-      const fullCmd = buildSlideCommand(slide, targetIdx, lang);
+      const fullCmd = buildSlideCommand(slide, lang);
       const fullTitle =
         lang === 'ES' && slide.titleEs ? slide.titleEs : slide.titleEn || 'UNTITLED PROJECT';
-
-      if (previousCmdText) {
-        setPrevCommand(previousCmdText);
-      }
 
       setActiveIndex(targetIdx);
       activeSlideIndexRef.current = targetIdx;
@@ -309,12 +303,12 @@ export default function DevView() {
     if (isLoading) return;
     if (!hasBootedRef.current) {
       hasBootedRef.current = true;
-      runSlideTransition(0, slides, language, 'systemctl status dev.service');
+      runSlideTransition(0, slides, language);
     } else {
       const idx = Math.min(activeSlideIndexRef.current, slides.length - 1);
       const slide = slides[idx];
       if (slide) {
-        setTypedCommand(buildSlideCommand(slide, idx, language));
+        setTypedCommand(buildSlideCommand(slide, language));
         setTypedTitle(language === 'ES' && slide.titleEs ? slide.titleEs : slide.titleEn || '');
         setContentVisible(true);
         setAnimPhase('idle');
@@ -330,14 +324,9 @@ export default function DevView() {
     (nextIdx, dir = 1) => {
       if (slides.length === 0) return;
       const wrapped = ((nextIdx % slides.length) + slides.length) % slides.length;
-      const prevCmd = buildSlideCommand(
-        slides[activeSlideIndexRef.current] || slides[0],
-        activeSlideIndexRef.current,
-        language
-      );
       setTransitionDir(dir);
       setTransitionSeq((n) => n + 1);
-      runSlideTransition(wrapped, slides, language, prevCmd);
+      runSlideTransition(wrapped, slides, language);
     },
     [slides, language, runSlideTransition]
   );
@@ -410,7 +399,12 @@ export default function DevView() {
       }}
     >
       {/* Mathematical Concave Pincushion Displacement Filter applied to whole view */}
-      <svg className="dev-svg-defs" aria-hidden="true">
+      <svg
+        className="dev-svg-defs"
+        xmlns="http://www.w3.org/2000/svg"
+        xmlnsXlink="http://www.w3.org/1999/xlink"
+        aria-hidden="true"
+      >
         <defs>
           <filter
             id="dev-concave-warp"
@@ -426,6 +420,7 @@ export default function DevView() {
               <>
                 <feImage
                   href={displacementMapUrl}
+                  xlinkHref={displacementMapUrl}
                   x="0"
                   y="0"
                   width={warpDims.w}
@@ -504,12 +499,9 @@ export default function DevView() {
               </div>
             ) : (
               <main className="dev-body">
-                {/* Left Stream: Terminal Prompt, Animated Title, Brief, Minimal Arrows + Slide Counter */}
-                <section className="dev-terminal-stream" aria-live="polite">
+                {/* Area 1: Terminal Prompt & Animated Project Title */}
+                <section className="dev-head-area" aria-live="polite">
                   <div className="dev-prompt-block">
-                    <div className="dev-prompt-prev">
-                      violet@paths:~/dev$ {prevCommand}
-                    </div>
                     <div className="dev-prompt-active">
                       <span className="dev-prompt-prefix">violet@paths:~/dev$</span>
                       <span className="dev-cmd-typed">
@@ -525,7 +517,10 @@ export default function DevView() {
                       <span className={`dev-cursor ${animPhase === 'typing-title' ? 'typing' : ''}`} />
                     )}
                   </h1>
+                </section>
 
+                {/* Area 2: Stack/Year, Brief, Links (desktop live + source), and Minimal Pager */}
+                <section className="dev-details-area">
                   <AnimatePresence mode="wait">
                     {contentVisible && (
                       <motion.div
@@ -552,7 +547,7 @@ export default function DevView() {
                                 href={currentSlide.liveUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="dev-link-item dev-link-primary"
+                                className="dev-link-item dev-link-primary dev-desktop-live-link"
                               >
                                 <FaExternalLinkAlt size={10} />
                                 <span>{language === 'EN' ? 'live' : 'ver app'}</span>
@@ -597,8 +592,8 @@ export default function DevView() {
                   </div>
                 </section>
 
-                {/* Right Stream: Clean Minimal Screenshot Space */}
-                <section className="dev-visual-stream">
+                {/* Area 3: Screenshot Space (with mobile-only floating live/ver app button) */}
+                <section className="dev-media-area">
                   <div className={`dev-media-slot ${currentSlide.image ? 'has-image' : 'empty'}`}>
                     <AnimatePresence mode="wait">
                       {contentVisible && (
@@ -631,6 +626,19 @@ export default function DevView() {
                         </motion.div>
                       )}
                     </AnimatePresence>
+
+                    {contentVisible && currentSlide.liveUrl && (
+                      <a
+                        href={currentSlide.liveUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="dev-link-item dev-link-primary dev-mobile-live-fab"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <FaExternalLinkAlt size={10} />
+                        <span>{language === 'EN' ? 'live' : 'ver app'}</span>
+                      </a>
+                    )}
                   </div>
                 </section>
               </main>
