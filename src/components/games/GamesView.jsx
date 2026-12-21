@@ -27,6 +27,28 @@ const THEMES = [
   { id: 'girlypop', name: 'Girlypop', icon: FaHeart, c1: '#ff0844', c2: '#ffb199', c3: '#fbc2eb', c4: '#a6c1ee', p1: '#ff0844', p2: '#ffb199' }
 ];
 
+function pickRandomThemeIdx(currentIdx) {
+  if (THEMES.length <= 1) return 0;
+  const candidates = [];
+  for (let i = 0; i < THEMES.length; i += 1) {
+    if (i !== currentIdx) candidates.push(i);
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function createTransitionBubbles(dir) {
+  const sign = dir >= 0 ? 1 : -1;
+  return Array.from({ length: 6 }).map((_, idx) => ({
+    id: idx,
+    size: Math.round(18 + Math.random() * 42),
+    left: Math.round(12 + idx * 14 + Math.random() * 9),
+    top: Math.round(28 + Math.random() * 52),
+    driftX: sign * Math.round(24 + Math.random() * 46),
+    driftY: -Math.round(52 + Math.random() * 82),
+    delay: Number((idx * 0.04).toFixed(3))
+  }));
+}
+
 const DEFAULT_JAM_DOG = {
   _id: 'default-jam-dog',
   title: 'JAM-DOG',
@@ -76,6 +98,10 @@ export default function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(0);
+  const [themeChangeCount, setThemeChangeCount] = useState(0);
+  const [themePulses, setThemePulses] = useState([]);
+  const themeIdxRef = useRef(0);
+  const themePulseSeqRef = useRef(0);
 
   // Fetch user-created games from DB while keeping JAM-DOG intact as default
   const { data: dbGames = [] } = useQuery({
@@ -156,20 +182,54 @@ export default function GamesView() {
     return () => clearTimeout(timer);
   }, []);
 
-  const cycleTheme = () => {
-    setThemeIdx((prev) => (prev + 1) % THEMES.length);
-  };
+  const triggerThemeTransition = useCallback((nextThemeIdx, dir = 1) => {
+    const nextTheme = THEMES[nextThemeIdx];
+    if (!nextTheme) return;
 
-  // Switch slide: animate info + power off iMac CRT -> swap preview video -> power on CRT
+    themeIdxRef.current = nextThemeIdx;
+    setThemeIdx(nextThemeIdx);
+
+    const pulseId = themePulseSeqRef.current + 1;
+    themePulseSeqRef.current = pulseId;
+    setThemeChangeCount(pulseId);
+
+    const nextPulse = {
+      id: pulseId,
+      dir: dir >= 0 ? 1 : -1,
+      c2: nextTheme.c2,
+      c3: nextTheme.c3,
+      c4: nextTheme.c4,
+      p1: nextTheme.p1,
+      p2: nextTheme.p2,
+      bubbles: createTransitionBubbles(dir)
+    };
+
+    setThemePulses((prev) => [...prev.slice(-2), nextPulse]);
+  }, []);
+
+  const removeThemePulse = useCallback((pulseId) => {
+    setThemePulses((prev) => prev.filter((pulse) => pulse.id !== pulseId));
+  }, []);
+
+  const cycleTheme = useCallback(() => {
+    const nextIdx = (themeIdxRef.current + 1) % THEMES.length;
+    triggerThemeTransition(nextIdx, 1);
+  }, [triggerThemeTransition]);
+
+  // Switch slide: animate info + smoothly shift to a random Frutiger Aero theme + power off/on iMac CRT
   const switchSlide = useCallback(
     (delta) => {
       if (gamesList.length <= 1) return;
       clearCrtTimers();
       const nextIdx = (safeActiveIdx + delta + gamesList.length) % gamesList.length;
+      const dir = delta >= 0 ? 1 : -1;
 
-      setSlideDir(delta >= 0 ? 1 : -1);
+      setSlideDir(dir);
       setActiveIndex(nextIdx);
       setCrtPhase('power-off');
+
+      const nextThemeIdx = pickRandomThemeIdx(themeIdxRef.current);
+      triggerThemeTransition(nextThemeIdx, dir);
 
       // 1. After CRT collapses to dot & powers off, swap the preview video on the dark tube
       crtTimersRef.current.push(
@@ -193,7 +253,7 @@ export default function GamesView() {
         }, 350)
       );
     },
-    [gamesList.length, safeActiveIdx, clearCrtTimers]
+    [gamesList.length, safeActiveIdx, clearCrtTimers, triggerThemeTransition]
   );
 
   // Keyboard arrow navigation when multiple games exist
@@ -318,19 +378,118 @@ export default function GamesView() {
               />
             ))}
           </div>
+
+          {/* Smooth Frutiger Aero liquid-glass aurora wave & caustic bloom on theme transitions */}
+          <AnimatePresence>
+            {themePulses.map((pulse) => (
+              <motion.div
+                key={`theme-pulse-${pulse.id}`}
+                className="aero-theme-transition-layer"
+                aria-hidden="true"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <motion.div
+                  className="aero-theme-sweep"
+                  style={{
+                    '--pulse-c2': pulse.c2,
+                    '--pulse-c4': pulse.c4,
+                    '--pulse-p1': pulse.p1
+                  }}
+                  initial={{
+                    x: pulse.dir > 0 ? '-65%' : '65%',
+                    opacity: 0,
+                    scaleY: 0.92
+                  }}
+                  animate={{
+                    x: pulse.dir > 0 ? '65%' : '-65%',
+                    opacity: [0, 0.72, 0.52, 0],
+                    scaleY: [0.92, 1.06, 1, 0.96]
+                  }}
+                  transition={{
+                    duration: 1.12,
+                    ease: [0.22, 1, 0.36, 1]
+                  }}
+                  onAnimationComplete={() => removeThemePulse(pulse.id)}
+                />
+
+                <motion.div
+                  className="aero-theme-bloom"
+                  style={{
+                    '--pulse-c3': pulse.c3,
+                    '--pulse-c4': pulse.c4,
+                    '--pulse-p1': pulse.p1
+                  }}
+                  initial={{ scale: 0.58, opacity: 0 }}
+                  animate={{ scale: 1.38, opacity: [0, 0.46, 0] }}
+                  transition={{ duration: 1.06, ease: [0.16, 1, 0.3, 1] }}
+                />
+
+                {pulse.bubbles.map((b) => (
+                  <motion.div
+                    key={b.id}
+                    className="aero-theme-burst-bubble"
+                    style={{
+                      width: `${b.size}px`,
+                      height: `${b.size}px`,
+                      left: `${b.left}%`,
+                      top: `${b.top}%`,
+                      '--pulse-p1': pulse.p1
+                    }}
+                    initial={{ opacity: 0, scale: 0.35, x: 0, y: 18 }}
+                    animate={{
+                      opacity: [0, 0.82, 0.52, 0],
+                      scale: [0.35, 1.05, 1.16],
+                      x: b.driftX,
+                      y: b.driftY
+                    }}
+                    transition={{
+                      duration: 0.84,
+                      delay: b.delay,
+                      ease: [0.22, 1, 0.36, 1]
+                    }}
+                  />
+                ))}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
 
         {/* Theme Cycler */}
         <motion.button
           className="theme-cycler-btn frutiger-button"
           onClick={cycleTheme}
-          style={{ '--theme-p1': activeTheme.p1, '--theme-p2': activeTheme.p2, zIndex: 20 }}
+          style={{ zIndex: 20 }}
           initial={{ opacity: 0, scale: 0.8, filter: 'blur(10px)' }}
           animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
           transition={{ duration: 1, delay: 0.8, type: 'spring', bounce: 0.5 }}
+          aria-label={`Change theme. Current vibe: ${activeTheme.name}`}
         >
-          <ThemeIcon className="theme-icon" />
-          <span className="theme-text">Vibe: {activeTheme.name}</span>
+          {themeChangeCount > 0 && (
+            <motion.span
+              key={`sheen-${themeChangeCount}`}
+              className="theme-btn-sheen"
+              aria-hidden="true"
+              initial={{ x: '-140%', opacity: 0 }}
+              animate={{ x: '170%', opacity: [0, 0.9, 0] }}
+              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            />
+          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={activeTheme.id}
+              className="theme-btn-content"
+              initial={{ opacity: 0, y: slideDir * 7, scale: 0.9, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: slideDir * -7, scale: 0.9, filter: 'blur(4px)' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <ThemeIcon className="theme-icon" />
+              <span className="theme-text">Vibe: {activeTheme.name}</span>
+            </motion.span>
+          </AnimatePresence>
         </motion.button>
 
         {/* Background Clutter (Skeuomorphic Devices) */}

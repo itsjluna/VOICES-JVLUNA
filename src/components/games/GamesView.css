@@ -1,5 +1,37 @@
 @import url('https://fonts.googleapis.com/css2?family=Russo+One&display=swap');
 
+/* Smooth Houdini custom property interpolation for Frutiger Aero theme morphing */
+@property --theme-c1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0f2027;
+}
+@property --theme-c2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #203a43;
+}
+@property --theme-c3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2c5364;
+}
+@property --theme-c4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #00b4db;
+}
+@property --theme-p1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #00b4db;
+}
+@property --theme-p2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0f2027;
+}
+
 /* FRUTIGER AERO BACKGROUND */
 .games-wall {
   min-height: 100vh;
@@ -8,6 +40,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    --theme-c1 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --theme-c2 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --theme-c3 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --theme-c4 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    --theme-p1 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    --theme-p2 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .aero-bubbles {
@@ -119,7 +158,10 @@
   padding: 1.5rem;
   border-radius: 20px;
   border: 1px solid rgba(255,255,255,0.4);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.15), inset 0 0 20px rgba(255,255,255,0.2);
+  box-shadow:
+    0 10px 30px rgba(0,0,0,0.15),
+    0 0 28px color-mix(in srgb, var(--theme-p1) 18%, transparent),
+    inset 0 0 20px rgba(255,255,255,0.22);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -342,7 +384,6 @@
   z-index: -2;
   overflow: hidden;
   background-color: var(--theme-c1);
-  transition: background-color 1.5s ease;
 }
 
 /* FLUID MESH ORBS */
@@ -352,7 +393,6 @@
   filter: blur(80px);
   opacity: 0.85;
   animation: floatOrb 20s infinite alternate ease-in-out;
-  transition: background 1.5s ease;
   will-change: transform;
   backface-visibility: hidden;
   transform: translateZ(0);
@@ -499,10 +539,37 @@
   box-shadow: 0 10px 25px rgba(0,0,0,0.6), inset 0 2px 10px rgba(255,255,255,0.2);
  } }
 
+.theme-btn-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.theme-btn-sheen {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-24deg);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .theme-icon {
   font-size: 1.5rem;
   color: var(--theme-p1);
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  transition: color 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .theme-text {
   background: linear-gradient(90deg, var(--theme-p1), var(--theme-p2));
@@ -663,7 +730,10 @@
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 4px rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.18),
+    0 0 22px color-mix(in srgb, var(--theme-p1) 20%, transparent),
+    inset 0 1px 4px rgba(255, 255, 255, 0.6);
 }
 
 .games-nav-arrow {
@@ -865,6 +935,85 @@
 @keyframes crtStaticBurst {
   0% { opacity: 0.65; }
   100% { opacity: 0.15; }
+}
+
+/* ========================================= */
+/* FRUTIGER AERO THEME TRANSITION EFFECTS    */
+/* ========================================= */
+.aero-theme-transition-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.aero-theme-sweep {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: -15%;
+  right: -15%;
+  background: linear-gradient(
+    108deg,
+    rgba(255, 255, 255, 0) 12%,
+    color-mix(in srgb, var(--pulse-c2, #89f7fe) 52%, transparent) 34%,
+    rgba(255, 255, 255, 0.58) 50%,
+    color-mix(in srgb, var(--pulse-c4, #00b4db) 56%, transparent) 66%,
+    rgba(255, 255, 255, 0) 88%
+  );
+  filter: blur(36px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+.aero-theme-bloom {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 110vmax;
+  height: 110vmax;
+  margin-top: -55vmax;
+  margin-left: -55vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.36) 0%,
+    color-mix(in srgb, var(--pulse-c4, #00b4db) 42%, transparent) 34%,
+    color-mix(in srgb, var(--pulse-c3, #a1c4fd) 24%, transparent) 58%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  filter: blur(32px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+.aero-theme-burst-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0.28) 26%,
+    color-mix(in srgb, var(--pulse-p1, #00b4db) 22%, rgba(255, 255, 255, 0.08)) 64%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.7),
+    inset -3px -4px 8px color-mix(in srgb, var(--pulse-p1, #00b4db) 35%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.08);
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aero-theme-transition-layer,
+  .theme-btn-sheen {
+    display: none;
+  }
 }
 
 
