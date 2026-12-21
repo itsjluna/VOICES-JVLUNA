@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import Editor from 'react-simple-wysiwyg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal, FaGamepad, FaUser, FaIdCard } from 'react-icons/fa';
@@ -6,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import api from '../api';
 
 function AdminDashboard() {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState(localStorage.getItem('admin_token'));
   const [password, setPassword] = useState('');
   
@@ -389,7 +391,9 @@ function AdminDashboard() {
     setIsSavingCard(true);
     setCardSavedNotice('');
     try {
-      await api.put('/card', cardForm);
+      const res = await api.put('/card', cardForm);
+      queryClient.setQueryData(['card'], res.data);
+      queryClient.invalidateQueries({ queryKey: ['card'] });
       setCardSavedNotice('Saved /card view!');
       setTimeout(() => setCardSavedNotice(''), 3500);
     } catch (err) {
@@ -417,7 +421,9 @@ function AdminDashboard() {
     setIsSavingAbout(true);
     setAboutSavedNotice('');
     try {
-      await api.put('/about', aboutForm);
+      const res = await api.put('/about', aboutForm);
+      queryClient.setQueryData(['about'], res.data);
+      queryClient.invalidateQueries({ queryKey: ['about'] });
       setAboutSavedNotice('Saved /about entry!');
       setTimeout(() => setAboutSavedNotice(''), 3500);
     } catch (err) {

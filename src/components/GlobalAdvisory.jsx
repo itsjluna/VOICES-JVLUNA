@@ -1,7 +1,9 @@
 import React, { useState, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function GlobalAdvisory({ children }) {
+  const location = useLocation();
   const [isAccepted, setIsAccepted] = useState(() => {
     try {
       return Boolean(localStorage.getItem('advisory_accepted'));
@@ -17,10 +19,13 @@ export default function GlobalAdvisory({ children }) {
     setIsAccepted(true);
   }, []);
 
+  const isCardRoute = location.pathname === '/card' || location.pathname === '/card/';
+  const shouldShowAdvisory = !isAccepted && !isCardRoute;
+
   return (
     <>
       <AnimatePresence>
-        {!isAccepted && (
+        {shouldShowAdvisory && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -92,7 +97,7 @@ export default function GlobalAdvisory({ children }) {
         )}
       </AnimatePresence>
       
-      {isAccepted && children}
+      {!shouldShowAdvisory && children}
     </>
   );
 }

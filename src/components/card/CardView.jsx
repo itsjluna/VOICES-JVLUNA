@@ -68,6 +68,15 @@ const DEFAULT_CARD = {
   ]
 };
 
+function normalizeCardHref(rawUrl) {
+  if (!rawUrl) return '';
+  const trimmed = rawUrl.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    return `mailto:${trimmed}`;
+  }
+  return trimmed;
+}
+
 function isExternalUrl(url) {
   if (!url) return false;
   return /^(https?:|mailto:|tel:)/i.test(url.trim());
@@ -160,7 +169,7 @@ function CardView() {
                 const label = language === 'EN'
                   ? (item.titleEn || item.titleEs || item.url)
                   : (item.titleEs || item.titleEn || item.url);
-                const href = (item.url || '').trim();
+                const href = normalizeCardHref(item.url);
 
                 if (!href) {
                   return (

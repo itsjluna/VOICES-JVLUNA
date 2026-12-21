@@ -740,7 +740,7 @@ app.delete('/api/games/:id', authMiddleware, async (req, res) => {
 // --- About Entry (Singleton) ---
 app.get('/api/about', async (req, res) => {
   try {
-    setPublicCache(req, res);
+    setPublicCache(req, res, 5, 15, 30);
     const about = await About.findOne({ key: 'main' }).select('-__v').lean();
     res.json(about || {});
   } catch (err) {
@@ -766,7 +766,7 @@ app.put('/api/about', authMiddleware, async (req, res) => {
 // --- Card View Entry (Singleton) ---
 app.get('/api/card', async (req, res) => {
   try {
-    setPublicCache(req, res);
+    setPublicCache(req, res, 5, 15, 30);
     const card = await Card.findOne({ key: 'main' }).select('-__v').lean();
     res.json(card || {});
   } catch (err) {
