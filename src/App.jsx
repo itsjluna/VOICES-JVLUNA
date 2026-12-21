@@ -8,22 +8,65 @@ import GlobalAdvisory from './components/GlobalAdvisory';
 import { useMobileTapFix } from './hooks/useMobileTapFix';
 
 import WelcomeScreen from './components/WelcomeScreen';
-const IndexView = React.lazy(() => import('./components/IndexView'));
-const ChapterView = React.lazy(() => import('./components/ChapterView'));
-const PoemView = React.lazy(() => import('./components/PoemView'));
-const IntermissionView = React.lazy(() => import('./components/IntermissionView'));
-const VentView = React.lazy(() => import('./components/VentView'));
 
-const AdminDashboard = React.lazy(() => import('./components/AdminDashboard'));
-const ErrorView = React.lazy(() => import('./components/ErrorView'));
-const CountdownView = React.lazy(() => import('./components/CountdownView'));
-const MusicView = React.lazy(() => import('./components/music/MusicView'));
-const VideoView = React.lazy(() => import('./components/video/VideoView'));
-const GamesView = React.lazy(() => import('./components/games/GamesView'));
-const VisualsView = React.lazy(() => import('./components/visuals/VisualsView'));
-const DevView = React.lazy(() => import('./components/dev/DevView'));
-const AboutView = React.lazy(() => import('./components/about/AboutView'));
-const CardView = React.lazy(() => import('./components/card/CardView'));
+function lazyWithRetry(importer) {
+  return React.lazy(() =>
+    importer().catch((err) => {
+      const key = `chunk_reload_${window.location.pathname}`;
+      try {
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, '1');
+          window.location.reload();
+          return new Promise(() => {});
+        }
+        sessionStorage.removeItem(key);
+      } catch {}
+      throw err;
+    })
+  );
+}
+
+class RouteErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '70vh', gap: '1rem', textAlign: 'center', padding: '2rem' }}>
+          <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.15rem', opacity: 0.85 }}>
+            A new version of the site was just published.
+          </p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const IndexView = lazyWithRetry(() => import('./components/IndexView'));
+const ChapterView = lazyWithRetry(() => import('./components/ChapterView'));
+const PoemView = lazyWithRetry(() => import('./components/PoemView'));
+const IntermissionView = lazyWithRetry(() => import('./components/IntermissionView'));
+const VentView = lazyWithRetry(() => import('./components/VentView'));
+
+const AdminDashboard = lazyWithRetry(() => import('./components/AdminDashboard'));
+const ErrorView = lazyWithRetry(() => import('./components/ErrorView'));
+const CountdownView = lazyWithRetry(() => import('./components/CountdownView'));
+const MusicView = lazyWithRetry(() => import('./components/music/MusicView'));
+const VideoView = lazyWithRetry(() => import('./components/video/VideoView'));
+const GamesView = lazyWithRetry(() => import('./components/games/GamesView'));
+const VisualsView = lazyWithRetry(() => import('./components/visuals/VisualsView'));
+const DevView = lazyWithRetry(() => import('./components/dev/DevView'));
+const AboutView = lazyWithRetry(() => import('./components/about/AboutView'));
+const CardView = lazyWithRetry(() => import('./components/card/CardView'));
 
 const SUSPENSE_FALLBACK = (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--text-color)' }}>
@@ -61,29 +104,31 @@ function AnimatedRoutes() {
   }, [navigate]);
 
   return (
-    <AnimatePresence mode="wait">
-      <React.Suspense fallback={SUSPENSE_FALLBACK}>
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<WelcomeScreen />} />
-          <Route path="/index" element={<IndexView />} />
-          <Route path="/journal" element={<Navigate to="/index" replace />} />
-          <Route path="/chapter/:id" element={<ChapterView />} />
-          <Route path="/intermission/:id" element={<IntermissionView />} />
-          <Route path="/vent/:id" element={<VentView />} />
-          <Route path="/poem/:id" element={<PoemView />} />
-          <Route path="/visuals" element={<VisualsView />} />
-          <Route path="/video" element={<VideoView />} />
-          <Route path="/gamedev" element={<GamesView />} />
-          <Route path="/dev" element={<DevView />} />
-          <Route path="/music" element={<MusicView />} />
-          <Route path="/about" element={<AboutView />} />
-          <Route path="/card" element={<CardView />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/error" element={<ErrorView />} />
-          <Route path="*" element={<ErrorView fallbackCode={404} />} />
-        </Routes>
-      </React.Suspense>
-    </AnimatePresence>
+    <RouteErrorBoundary key={location.pathname}>
+      <AnimatePresence mode="wait">
+        <React.Suspense fallback={SUSPENSE_FALLBACK}>
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<WelcomeScreen />} />
+            <Route path="/index" element={<IndexView />} />
+            <Route path="/journal" element={<Navigate to="/index" replace />} />
+            <Route path="/chapter/:id" element={<ChapterView />} />
+            <Route path="/intermission/:id" element={<IntermissionView />} />
+            <Route path="/vent/:id" element={<VentView />} />
+            <Route path="/poem/:id" element={<PoemView />} />
+            <Route path="/visuals" element={<VisualsView />} />
+            <Route path="/video" element={<VideoView />} />
+            <Route path="/gamedev" element={<GamesView />} />
+            <Route path="/dev" element={<DevView />} />
+            <Route path="/music" element={<MusicView />} />
+            <Route path="/about" element={<AboutView />} />
+            <Route path="/card" element={<CardView />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/error" element={<ErrorView />} />
+            <Route path="*" element={<ErrorView fallbackCode={404} />} />
+          </Routes>
+        </React.Suspense>
+      </AnimatePresence>
+    </RouteErrorBoundary>
   );
 }
 
@@ -95,6 +140,19 @@ function App() {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
+    const handlePreloadError = () => {
+      const key = `vite_preload_${window.location.pathname}`;
+      try {
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, '1');
+          window.location.reload();
+        }
+      } catch {
+        window.location.reload();
+      }
+    };
+    window.addEventListener('vite:preloadError', handlePreloadError);
+    return () => window.removeEventListener('vite:preloadError', handlePreloadError);
   }, []);
 
   React.useEffect(() => {

@@ -138,7 +138,7 @@ const AboutMixedMediaBackdrop = React.memo(function AboutMixedMediaBackdrop({ is
       ))}
       <img src="/games/graphics/y2kstar.webp" alt="" loading="lazy" decoding="async" className="about-y2k-charm" style={{ top: '14%', right: '5%', width: '56px', '--rot': '14deg', '--dur': '8s' }} />
       <img src="/games/graphics/y2kshine.webp" alt="" loading="lazy" decoding="async" className="about-y2k-charm" style={{ bottom: '22%', left: '4%', width: '48px', '--rot': '-18deg', '--dur': '10s' }} />
-      <div className="about-social-bubble is-blue" style={{ top: '28%', left: '3%', '--rot': '-6deg', '--dur': '11s' }}>
+      <div className="about-social-bubble is-blue" style={{ top: '54%', left: '3%', '--rot': '-6deg', '--dur': '11s' }}>
         the only way out is art
       </div>
       <div className="about-social-bubble is-gray" style={{ bottom: '28%', right: '4%', '--rot': '5deg', '--dur': '13s' }}>
