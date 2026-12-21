@@ -38,11 +38,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.games-info,
+.theme-cycler-btn {
   transition:
-    --theme-c1 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-    --theme-c2 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-    --theme-c3 1.15s cubic-bezier(0.22, 1, 0.36, 1),
-    --theme-c4 1.15s cubic-bezier(0.22, 1, 0.36, 1),
     --theme-p1 0.95s cubic-bezier(0.22, 1, 0.36, 1),
     --theme-p2 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -51,7 +51,7 @@
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   overflow: hidden;
   contain: strict;
 }
@@ -373,6 +373,25 @@
   contain: strict;
 }
 
+.games-theme-sky {
+  position: absolute;
+  inset: 0;
+  background-color: var(--sky-c1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.games-theme-sky.is-fading-out {
+  z-index: 0;
+  will-change: opacity;
+  animation: gamesSkyFadeOut 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gamesSkyFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 /* FLUID MESH ORBS */
 .mesh-orb {
   position: absolute;
@@ -385,19 +404,19 @@
   transform: translateZ(0);
 }
 .mesh-orb.orb-1 {
-  background: var(--theme-c2);
+  background: var(--sky-c2, var(--theme-c2));
   width: 65vw; height: 65vw;
   top: -15%; left: -15%;
   animation-delay: 0s;
 }
 .mesh-orb.orb-2 {
-  background: var(--theme-c3);
+  background: var(--sky-c3, var(--theme-c3));
   width: 75vw; height: 75vw;
   bottom: -25%; right: -15%;
   animation-delay: -5s;
 }
 .mesh-orb.orb-3 {
-  background: var(--theme-c4);
+  background: var(--sky-c4, var(--theme-c4));
   width: 55vw; height: 55vw;
   top: 35%; left: 35%;
   animation-delay: -10s;
@@ -962,7 +981,30 @@
   filter: blur(36px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
-  transform: translateZ(0);
+  backface-visibility: hidden;
+  opacity: 0;
+}
+
+.aero-theme-sweep.dir-next {
+  animation: aeroSweepNext 1.12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.aero-theme-sweep.dir-prev {
+  animation: aeroSweepPrev 1.12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes aeroSweepNext {
+  0% { transform: translate3d(-65%, 0, 0) scaleY(0.92); opacity: 0; }
+  33% { transform: translate3d(-18%, 0, 0) scaleY(1.06); opacity: 0.72; }
+  66% { transform: translate3d(26%, 0, 0) scaleY(1); opacity: 0.52; }
+  100% { transform: translate3d(65%, 0, 0) scaleY(0.96); opacity: 0; }
+}
+
+@keyframes aeroSweepPrev {
+  0% { transform: translate3d(65%, 0, 0) scaleY(0.92); opacity: 0; }
+  33% { transform: translate3d(18%, 0, 0) scaleY(1.06); opacity: 0.72; }
+  66% { transform: translate3d(-26%, 0, 0) scaleY(1); opacity: 0.52; }
+  100% { transform: translate3d(-65%, 0, 0) scaleY(0.96); opacity: 0; }
 }
 
 .aero-theme-bloom {
@@ -984,7 +1026,15 @@
   filter: blur(32px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
-  transform: translateZ(0);
+  backface-visibility: hidden;
+  opacity: 0;
+  animation: aeroBloomPulse 1.06s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes aeroBloomPulse {
+  0% { transform: scale3d(0.58, 0.58, 1); opacity: 0; }
+  45% { transform: scale3d(1.06, 1.06, 1); opacity: 0.46; }
+  100% { transform: scale3d(1.38, 1.38, 1); opacity: 0; }
 }
 
 .aero-theme-burst-bubble {
@@ -1003,7 +1053,16 @@
     inset -3px -4px 8px color-mix(in srgb, var(--pulse-p1, #00b4db) 35%, transparent),
     0 6px 16px rgba(0, 0, 0, 0.08);
   will-change: transform, opacity;
-  transform: translateZ(0);
+  backface-visibility: hidden;
+  opacity: 0;
+  animation: aeroBurstBubble 0.84s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes aeroBurstBubble {
+  0% { transform: translate3d(0, 18px, 0) scale(0.35); opacity: 0; }
+  32% { transform: translate3d(calc(var(--drift-x, 20px) * 0.45), calc(var(--drift-y, -60px) * 0.4), 0) scale(1.05); opacity: 0.82; }
+  70% { transform: translate3d(calc(var(--drift-x, 20px) * 0.82), calc(var(--drift-y, -60px) * 0.78), 0) scale(1.12); opacity: 0.52; }
+  100% { transform: translate3d(var(--drift-x, 20px), var(--drift-y, -60px), 0) scale(1.16); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

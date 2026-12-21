@@ -123,9 +123,6 @@ function buildGraphicItems() {
 const GamesAmbientLayers = React.memo(function GamesAmbientLayers({ rapidRays, aeroBubbles }) {
   return (
     <>
-      <div className="mesh-orb orb-1"></div>
-      <div className="mesh-orb orb-2"></div>
-      <div className="mesh-orb orb-3"></div>
       <div className="aurora-ray ray-1"></div>
       <div className="aurora-ray ray-2"></div>
       <div className="aurora-ray ray-4"></div>
@@ -161,6 +158,64 @@ const GamesAmbientLayers = React.memo(function GamesAmbientLayers({ rapidRays, a
         ))}
       </div>
     </>
+  );
+});
+
+const GamesThemeSky = React.memo(function GamesThemeSky({ theme, isCrossfadeOut = false }) {
+  return (
+    <div
+      className={`games-theme-sky${isCrossfadeOut ? ' is-fading-out' : ''}`}
+      style={{
+        '--sky-c1': theme.c1,
+        '--sky-c2': theme.c2,
+        '--sky-c3': theme.c3,
+        '--sky-c4': theme.c4
+      }}
+      aria-hidden="true"
+    >
+      <div className="mesh-orb orb-1"></div>
+      <div className="mesh-orb orb-2"></div>
+      <div className="mesh-orb orb-3"></div>
+    </div>
+  );
+});
+
+const AeroThemePulse = React.memo(function AeroThemePulse({ pulse }) {
+  return (
+    <div className="aero-theme-transition-layer" aria-hidden="true">
+      <div
+        className={`aero-theme-sweep ${pulse.dir > 0 ? 'dir-next' : 'dir-prev'}`}
+        style={{
+          '--pulse-c2': pulse.c2,
+          '--pulse-c4': pulse.c4,
+          '--pulse-p1': pulse.p1
+        }}
+      />
+      <div
+        className="aero-theme-bloom"
+        style={{
+          '--pulse-c3': pulse.c3,
+          '--pulse-c4': pulse.c4,
+          '--pulse-p1': pulse.p1
+        }}
+      />
+      {pulse.bubbles.map((b) => (
+        <div
+          key={b.id}
+          className="aero-theme-burst-bubble"
+          style={{
+            width: `${b.size}px`,
+            height: `${b.size}px`,
+            left: `${b.left}%`,
+            top: `${b.top}%`,
+            '--pulse-p1': pulse.p1,
+            '--drift-x': `${b.driftX}px`,
+            '--drift-y': `${b.driftY}px`,
+            '--delay': `${b.delay}s`
+          }}
+        />
+      ))}
+    </div>
   );
 });
 
@@ -214,9 +269,16 @@ function GamesView() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
   const [themeChangeCount, setThemeChangeCount] = useState(0);
+  const [fadingSky, setFadingSky] = useState(null);
   const [themePulses, setThemePulses] = useState([]);
   const themeIdxRef = useRef(0);
   const themePulseSeqRef = useRef(0);
+  const pulseTimersRef = useRef([]);
+
+  useEffect(() => () => {
+    pulseTimersRef.current.forEach((id) => clearTimeout(id));
+    pulseTimersRef.current = [];
+  }, []);
 
   // Fetch user-created games from DB while keeping JAM-DOG intact as default
   const { data: dbGames = [] } = useQuery({
@@ -301,12 +363,17 @@ function GamesView() {
     const nextTheme = THEMES[nextThemeIdx];
     if (!nextTheme) return;
 
+    const prevTheme = THEMES[themeIdxRef.current];
     themeIdxRef.current = nextThemeIdx;
     setThemeIdx(nextThemeIdx);
 
     const pulseId = themePulseSeqRef.current + 1;
     themePulseSeqRef.current = pulseId;
     setThemeChangeCount(pulseId);
+
+    if (prevTheme) {
+      setFadingSky({ id: pulseId, theme: prevTheme });
+    }
 
     const nextPulse = {
       id: pulseId,
@@ -319,11 +386,13 @@ function GamesView() {
       bubbles: createTransitionBubbles(dir)
     };
 
-    setThemePulses((prev) => [...prev.slice(-2), nextPulse]);
-  }, []);
+    setThemePulses((prev) => [...prev.slice(-1), nextPulse]);
 
-  const removeThemePulse = useCallback((pulseId) => {
-    setThemePulses((prev) => prev.filter((pulse) => pulse.id !== pulseId));
+    const cleanupTimer = setTimeout(() => {
+      setThemePulses((prev) => prev.filter((pulse) => pulse.id !== pulseId));
+      setFadingSky((prev) => (prev && prev.id === pulseId ? null : prev));
+    }, 1180);
+    pulseTimersRef.current.push(cleanupTimer);
   }, []);
 
   const cycleTheme = useCallback(() => {
@@ -441,84 +510,22 @@ function GamesView() {
         }}
       >
         <div className="games-fullbleed-bg">
+          {/* GPU opacity crossfade between rasterized sky + blur(80px) mesh orb layers (zero per-frame blur repaints) */}
+          <GamesThemeSky key={`sky-active-${activeTheme.id}`} theme={activeTheme} />
+          {fadingSky && (
+            <GamesThemeSky
+              key={`sky-fade-${fadingSky.id}`}
+              theme={fadingSky.theme}
+              isCrossfadeOut
+            />
+          )}
+
           <GamesAmbientLayers rapidRays={rapidRays} aeroBubbles={aeroBubbles} />
 
-          {/* Smooth Frutiger Aero liquid-glass aurora wave & caustic bloom on theme transitions */}
-          <AnimatePresence>
-            {themePulses.map((pulse) => (
-              <motion.div
-                key={`theme-pulse-${pulse.id}`}
-                className="aero-theme-transition-layer"
-                aria-hidden="true"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <motion.div
-                  className="aero-theme-sweep"
-                  style={{
-                    '--pulse-c2': pulse.c2,
-                    '--pulse-c4': pulse.c4,
-                    '--pulse-p1': pulse.p1
-                  }}
-                  initial={{
-                    x: pulse.dir > 0 ? '-65%' : '65%',
-                    opacity: 0,
-                    scaleY: 0.92
-                  }}
-                  animate={{
-                    x: pulse.dir > 0 ? '65%' : '-65%',
-                    opacity: [0, 0.72, 0.52, 0],
-                    scaleY: [0.92, 1.06, 1, 0.96]
-                  }}
-                  transition={{
-                    duration: 1.12,
-                    ease: [0.22, 1, 0.36, 1]
-                  }}
-                  onAnimationComplete={() => removeThemePulse(pulse.id)}
-                />
-
-                <motion.div
-                  className="aero-theme-bloom"
-                  style={{
-                    '--pulse-c3': pulse.c3,
-                    '--pulse-c4': pulse.c4,
-                    '--pulse-p1': pulse.p1
-                  }}
-                  initial={{ scale: 0.58, opacity: 0 }}
-                  animate={{ scale: 1.38, opacity: [0, 0.46, 0] }}
-                  transition={{ duration: 1.06, ease: [0.16, 1, 0.3, 1] }}
-                />
-
-                {pulse.bubbles.map((b) => (
-                  <motion.div
-                    key={b.id}
-                    className="aero-theme-burst-bubble"
-                    style={{
-                      width: `${b.size}px`,
-                      height: `${b.size}px`,
-                      left: `${b.left}%`,
-                      top: `${b.top}%`,
-                      '--pulse-p1': pulse.p1
-                    }}
-                    initial={{ opacity: 0, scale: 0.35, x: 0, y: 18 }}
-                    animate={{
-                      opacity: [0, 0.82, 0.52, 0],
-                      scale: [0.35, 1.05, 1.16],
-                      x: b.driftX,
-                      y: b.driftY
-                    }}
-                    transition={{
-                      duration: 0.84,
-                      delay: b.delay,
-                      ease: [0.22, 1, 0.36, 1]
-                    }}
-                  />
-                ))}
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {/* GPU-composited Frutiger Aero liquid-glass aurora wave & caustic bloom on theme transitions */}
+          {themePulses.map((pulse) => (
+            <AeroThemePulse key={`theme-pulse-${pulse.id}`} pulse={pulse} />
+          ))}
         </div>
 
         {/* Theme Cycler */}
@@ -569,10 +576,11 @@ function GamesView() {
                 <motion.h1
                   key={`title-${activeGame._id || activeGame.title}`}
                   className="games-title"
-                  initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, x: 0, filter: 'none' }}
-                  exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
-                  transition={{ duration: 0.36, ease: 'easeOut' }}
+                  initial={{ opacity: 0, x: slideDir * 28 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: slideDir * -24 }}
+                  transition={{ duration: 0.32, ease: 'easeOut' }}
+                  style={{ willChange: 'transform, opacity' }}
                 >
                   {activeGame.title}
                 </motion.h1>
@@ -583,11 +591,11 @@ function GamesView() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeGame._id || activeGame.title}
-                  initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, x: 0, filter: 'none' }}
-                  exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
-                  transition={{ duration: 0.36, ease: 'easeOut' }}
-                  style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+                  initial={{ opacity: 0, x: slideDir * 28 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: slideDir * -24 }}
+                  transition={{ duration: 0.32, ease: 'easeOut' }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '1rem', willChange: 'transform, opacity' }}
                 >
                   <div className="games-text-content">
                     <div className="games-desc">

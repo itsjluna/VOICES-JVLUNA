@@ -32,16 +32,16 @@ const BELOVED_ARTISTS = [
 ];
 
 const CURATED_DESK_ITEMS = [
-  { file: 'camera.webp', titleEn: 'Sony DSC-V1', titleEs: 'Sony DSC-V1', descEn: 'Vintage digital camera.', descEs: 'Cámara digital antigua.', scaleMod: 0.9 },
-  { file: 'coffee.webp', titleEn: 'Black Coffee', titleEs: 'Café Negro', descEn: 'Fuel for late-night writing.', descEs: 'Combustible para escribir de madrugada.', scaleMod: 0.85 },
-  { file: 'dualsense.webp', titleEn: 'DualSense', titleEs: 'DualSense', descEn: 'Game design inspiration.', descEs: 'Inspiración de diseño de juegos.', scaleMod: 0.9 },
-  { file: 'pen.webp', titleEn: 'Zebra Pen', titleEs: 'Pluma Zebra', descEn: 'Steel ballpoint ink.', descEs: 'Tinta de bolígrafo de acero.', scaleMod: 0.85 },
-  { file: 'vynilplayer.webp', titleEn: 'Record Player', titleEs: 'Tocadiscos', descEn: 'Turntable and needle.', descEs: 'Plato y aguja.', scaleMod: 0.9 },
-  { file: 'hummingbird.webp', titleEn: 'Hummingbird', titleEs: 'Colibrí', descEn: 'Iridescent green feathers.', descEs: 'Plumas verdes iridiscentes.', scaleMod: 0.85 },
-  { file: 'magnolia.webp', titleEn: 'Magnolia', titleEs: 'Magnolia', descEn: 'Smooth white petals.', descEs: 'Pétalos blancos suaves.', scaleMod: 0.85 },
-  { file: 'origami.webp', titleEn: 'Origami Bunny', titleEs: 'Conejito de Origami', descEn: 'Folded paper edges.', descEs: 'Bordes de papel doblado.', scaleMod: 0.85 },
-  { file: 'lgbtflag.webp', titleEn: 'Pride Flag', titleEs: 'Bandera del Orgullo', descEn: 'Colored fabric.', descEs: 'Tela de colores.', scaleMod: 0.85 },
-  { file: 'rubik.webp', titleEn: "Rubik's Cube", titleEs: 'Cubo Rubik', descEn: 'Colored plastic squares.', descEs: 'Cuadrados de plástico de colores.', scaleMod: 0.8 }
+  { file: 'camera.webp', titleEn: 'Sony DSC-V1', titleEs: 'Sony DSC-V1', descEn: 'Vintage digital camera.', descEs: 'Cámara digital antigua.' },
+  { file: 'coffee.webp', titleEn: 'Black Coffee', titleEs: 'Café Negro', descEn: 'Fuel for late-night writing.', descEs: 'Combustible para escribir de madrugada.' },
+  { file: 'dualsense.webp', titleEn: 'DualSense', titleEs: 'DualSense', descEn: 'Game design inspiration.', descEs: 'Inspiración de diseño de juegos.' },
+  { file: 'pen.webp', titleEn: 'Zebra Pen', titleEs: 'Pluma Zebra', descEn: 'Steel ballpoint ink.', descEs: 'Tinta de bolígrafo de acero.' },
+  { file: 'vynilplayer.webp', titleEn: 'Record Player', titleEs: 'Tocadiscos', descEn: 'Turntable and needle.', descEs: 'Plato y aguja.' },
+  { file: 'hummingbird.webp', titleEn: 'Hummingbird', titleEs: 'Colibrí', descEn: 'Iridescent green feathers.', descEs: 'Plumas verdes iridiscentes.' },
+  { file: 'magnolia.webp', titleEn: 'Magnolia', titleEs: 'Magnolia', descEn: 'Smooth white petals.', descEs: 'Pétalos blancos suaves.' },
+  { file: 'origami.webp', titleEn: 'Origami Bunny', titleEs: 'Conejito de Origami', descEn: 'Folded paper edges.', descEs: 'Bordes de papel doblado.' },
+  { file: 'lgbtflag.webp', titleEn: 'Pride Flag', titleEs: 'Bandera del Orgullo', descEn: 'Colored fabric.', descEs: 'Tela de colores.' },
+  { file: 'rubik.webp', titleEn: "Rubik's Cube", titleEs: 'Cubo Rubik', descEn: 'Colored plastic squares.', descEs: 'Cuadrados de plástico de colores.' }
 ];
 
 const ABOUT_QUOTES_1 = [
@@ -202,14 +202,14 @@ function AboutView() {
   const deskItems = useMemo(() => {
     const presets = isMobileView
       ? [
-          { top: '-20px', right: '-26px', width: 76, rotate: 14, zIndex: 11 },
-          { bottom: '28px', left: '-30px', width: 78, rotate: -14, zIndex: 10 },
-          { bottom: '-26px', left: '20px', width: 72, rotate: 8, zIndex: 12 }
+          { top: '-32px', right: '-42px', width: 132, rotate: 14, zIndex: 11 },
+          { bottom: '36px', left: '-46px', width: 142, rotate: -14, zIndex: 10 },
+          { bottom: '-42px', left: '14px', width: 128, rotate: 8, zIndex: 12 }
         ]
       : [
-          { top: '-26px', right: '-44px', width: 100, rotate: 16, zIndex: 11 },
-          { bottom: '44px', left: '-54px', width: 108, rotate: -18, zIndex: 10 },
-          { bottom: '-42px', left: '16px', width: 92, rotate: 10, zIndex: 12 }
+          { top: '-42px', right: '-68px', width: 158, rotate: 16, zIndex: 11 },
+          { bottom: '44px', left: '-82px', width: 172, rotate: -18, zIndex: 10 },
+          { bottom: '-60px', left: '8px', width: 148, rotate: 10, zIndex: 12 }
         ];
 
     return deskSeed.pool.map((item, idx) => {
@@ -241,14 +241,14 @@ function AboutView() {
 
   const cdJewelStyle = useMemo(() => (
     isMobileView
-      ? { zIndex: 14, top: '-26px', left: '-28px', transform: 'rotate(-14deg)', width: '104px', height: '104px' }
-      : { zIndex: 14, top: '-36px', left: '-46px', transform: 'rotate(-14deg)', width: '132px', height: '132px' }
+      ? { zIndex: 14, top: '-40px', left: '-50px', transform: 'rotate(-15deg)', width: '144px', height: '144px' }
+      : { zIndex: 14, top: '-50px', left: '-70px', transform: 'rotate(-15deg)', width: '160px', height: '160px' }
   ), [isMobileView]);
 
   const earbudsStyle = useMemo(() => (
     isMobileView
-      ? { position: 'absolute', bottom: '-26px', right: '-26px', width: '88px', zIndex: 20 }
-      : { position: 'absolute', bottom: '-34px', right: '-38px', width: '112px', zIndex: 20 }
+      ? { position: 'absolute', bottom: '-40px', right: '-50px', width: '126px', zIndex: 20 }
+      : { position: 'absolute', bottom: '-50px', right: '-80px', width: '140px', zIndex: 20 }
   ), [isMobileView]);
 
   useEffect(() => {

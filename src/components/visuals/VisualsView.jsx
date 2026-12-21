@@ -117,25 +117,6 @@ function VisualsView() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!showTapHint) return;
-    
-    const dismissHint = () => {
-      setShowTapHint(false);
-      try { localStorage.setItem('voices_visuals_hint_seen', 'true'); } catch {}
-    };
-
-    window.addEventListener('scroll', dismissHint, { passive: true });
-    window.addEventListener('touchstart', dismissHint, { passive: true });
-    window.addEventListener('mousedown', dismissHint, { passive: true });
-
-    return () => {
-      window.removeEventListener('scroll', dismissHint);
-      window.removeEventListener('touchstart', dismissHint);
-      window.removeEventListener('mousedown', dismissHint);
-    };
-  }, [showTapHint]);
-
   const closeModal = useCallback(() => setSelectedVisual(null), []);
   const closeSketchpad = useCallback(() => setIsSketchpadOpen(false), []);
 

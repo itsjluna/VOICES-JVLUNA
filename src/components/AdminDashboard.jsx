@@ -6,6 +6,18 @@ import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, Fa
 import { createClient } from '@supabase/supabase-js';
 import api from '../api';
 
+function getAdminYouTubeEmbedUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return `https://www.youtube.com/embed/${trimmed}`;
+  }
+  const match = trimmed.match(
+    /(?:(?:www\.|m\.)?(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  return match && match[1] ? `https://www.youtube.com/embed/${match[1]}` : null;
+}
+
 function AdminDashboard() {
   const queryClient = useQueryClient();
   const [token, setToken] = useState(localStorage.getItem('admin_token'));
@@ -702,6 +714,7 @@ function AdminDashboard() {
     e.preventDefault();
     if (videoForm._id) await api.put(`/videos/${videoForm._id}`, videoForm);
     else await api.post('/videos', videoForm);
+    queryClient.invalidateQueries({ queryKey: ['videos'] });
     setIsVideoModalOpen(false);
     fetchData();
   };
@@ -709,6 +722,7 @@ function AdminDashboard() {
   const deleteVideo = async (id) => {
     if (confirm('Delete this video?')) {
       await api.delete(`/videos/${id}`);
+      queryClient.invalidateQueries({ queryKey: ['videos'] });
       fetchData();
     }
   };
@@ -2305,7 +2319,7 @@ function AdminDashboard() {
               <button className="modal-close" onClick={() => setIsVideoModalOpen(false)}>&times;</button>
               <h2 style={{ marginBottom: '2rem' }}>{videoForm._id ? 'Edit Video' : 'Add Video'}</h2>
               <form onSubmit={saveVideo} className="admin-form" style={{ border: 'none', padding: 0 }}>
-                <input type="text" placeholder="Video URL (e.g. https://.../video.mp4)" value={videoForm.url} onChange={e => setVideoForm({...videoForm, url: e.target.value})} required />
+                <input type="text" placeholder="Video URL (YouTube link, Shorts, ID, or direct MP4/WebM URL)" value={videoForm.url} onChange={e => setVideoForm({...videoForm, url: e.target.value})} required />
                 <label>Or Upload Video File (Max 150MB)</label>
                 <input type="file" accept="video/*" onChange={e => handleVideoChange(e, setVideoForm)} style={{ marginBottom: '1rem' }} />
                 
@@ -2323,9 +2337,20 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                {videoForm.url && (
+                {videoForm.url && videoForm.url !== 'Uploading...' && (
                   <div style={{ marginTop: '1rem' }}>
-                    <video controls src={videoForm.url} style={{ width: '100%', maxHeight: '200px', background: '#000' }} />
+                    {getAdminYouTubeEmbedUrl(videoForm.url) ? (
+                      <iframe
+                        src={getAdminYouTubeEmbedUrl(videoForm.url)}
+                        title="YouTube preview"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ width: '100%', height: '220px', border: 'none', borderRadius: '8px', background: '#000' }}
+                      />
+                    ) : (
+                      <video controls src={videoForm.url} style={{ width: '100%', maxHeight: '200px', background: '#000' }} />
+                    )}
                   </div>
                 )}
                 

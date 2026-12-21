@@ -207,7 +207,7 @@
   position: relative;
   z-index: 15;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-rows: auto 1fr;
   column-gap: 3.5rem;
   row-gap: 0;
@@ -219,7 +219,7 @@
   grid-column: 2;
   grid-row: 1;
   width: 100%;
-  max-width: 295px;
+  max-width: 320px;
   margin: 1rem auto 0;
   position: relative;
   z-index: 25;
@@ -335,7 +335,7 @@
 .about-card-cta {
   grid-column: 2;
   grid-row: 2;
-  margin-top: 6.5rem;
+  margin-top: 7.5rem;
   position: relative;
   z-index: 20;
   display: flex;
@@ -390,8 +390,8 @@
   .about-book-media {
     grid-column: 1;
     grid-row: 1;
-    margin: 1.25rem auto 0.75rem;
-    max-width: 265px;
+    margin: 1.5rem auto 1rem;
+    max-width: 290px;
   }
 
   .about-bio-panel {
@@ -432,8 +432,8 @@
   }
 
   .about-book-media {
-    max-width: 235px;
-    margin: 1.25rem auto 0.5rem;
+    max-width: 265px;
+    margin: 1.5rem auto 0.75rem;
   }
 
   .about-bio-panel {

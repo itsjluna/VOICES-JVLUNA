@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { motion, useAnimation, useMotionValue, useTransform, AnimatePresence } from 'framer-motion';
 import { FiHeart, FiMessageCircle, FiPlay, FiShare2, FiMaximize, FiMinimize, FiVolume2, FiVolumeX } from 'react-icons/fi';
 import GestureTutorial from '../GestureTutorial';
@@ -7,10 +7,38 @@ import { useLanguage } from '../../contexts/LanguageContext';
 const GEN_Z_SLANG = ["oe yara", "perú es clave", "qliao x dios", "bruh", "it's so peak", "bart summer", "barf simmons", "gyatt", "whimsymaxxing with this one", "we thundering our bolts", "we edgin to this in the big 2026", "vamos cerrando el papoi", "mega 🫦", "clock it", "es trans 👏", "vetealv", "top 10 videos", "vdd", "so true", "very demure very mindful", "sybau 😭", "NMMS SI", "Soy", "cigarros de papoi", "i'm from tucuman and this is my fav video"];
 const USERNAMES = ["user204", "alex_199", "sadgirl", "jvluna_fan", "the_real_one", "anon992", "vibes_only"];
 
+function parseVideoUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return { isYoutube: false, src: '' };
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { isYoutube: false, src: '' };
+
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return {
+      isYoutube: true,
+      embedUrl: `https://www.youtube.com/embed/${trimmed}?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&playlist=${trimmed}`
+    };
+  }
+
+  const ytMatch = trimmed.match(
+    /(?:(?:www\.|m\.)?(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  );
+  if (ytMatch && ytMatch[1]) {
+    const id = ytMatch[1];
+    return {
+      isYoutube: true,
+      embedUrl: `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&playlist=${id}`
+    };
+  }
+
+  return { isYoutube: false, src: trimmed };
+}
+
 function VideoCard({ video, isTop, onSwipe, index }) {
   const { language } = useLanguage();
   const videoRef = useRef(null);
+  const iframeRef = useRef(null);
   const containerRef = useRef(null);
+  const media = useMemo(() => parseVideoUrl(video.url), [video.url]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const controls = useAnimation();
@@ -114,25 +142,41 @@ function VideoCard({ video, isTop, onSwipe, index }) {
     });
   };
 
+  const sendYoutubeCommand = (func) => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func, args: [] }),
+        '*'
+      );
+    } catch {}
+  };
+
   const toggleMute = (e) => {
     e.stopPropagation();
-    if (videoRef.current) {
+    if (media.isYoutube) {
+      const nextMuted = !isMuted;
+      sendYoutubeCommand(nextMuted ? 'mute' : 'unMute');
+      setIsMuted(nextMuted);
+    } else if (videoRef.current) {
       videoRef.current.muted = !videoRef.current.muted;
       setIsMuted(videoRef.current.muted);
     }
   };
 
   useEffect(() => {
+    if (media.isYoutube) {
+      setIsPlaying(isTop);
+      setIsMuted(true);
+      return;
+    }
     if (isTop && videoRef.current) {
       videoRef.current.play().catch(e => console.log('Autoplay blocked', e));
       setIsPlaying(true);
     } else if (!isTop && videoRef.current) {
       videoRef.current.pause();
       setIsPlaying(false);
-    } else if (isTop) {
-      setIsPlaying(true); // Assume iframe autoplays
     }
-  }, [isTop]);
+  }, [isTop, media.isYoutube]);
 
   useEffect(() => {
     if (!isTop && isFullscreen) {
@@ -166,6 +210,12 @@ function VideoCard({ video, isTop, onSwipe, index }) {
   };
 
   const togglePlay = () => {
+    if (media.isYoutube) {
+      const nextPlaying = !isPlaying;
+      sendYoutubeCommand(nextPlaying ? 'playVideo' : 'pauseVideo');
+      setIsPlaying(nextPlaying);
+      return;
+    }
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -217,15 +267,17 @@ function VideoCard({ video, isTop, onSwipe, index }) {
         style={{ flex: 1, position: 'relative', backgroundColor: '#000', width: '100%', height: '100%' }}
         onClick={togglePlay}
       >
-        {video.url.includes('youtube.com/embed') ? (
+        {media.isYoutube ? (
           isTop ? (
             <iframe
-              src={video.url}
+              ref={iframeRef}
+              src={media.embedUrl}
               loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
               style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover', pointerEvents: 'none', border: 'none' }}
-              allow="autoplay; encrypted-media; fullscreen"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
-              title="tutorial"
+              title={video.description || video.author || 'Video'}
             />
           ) : (
             <div style={{ width: '100%', height: '100%', backgroundColor: '#000' }} />
@@ -234,7 +286,7 @@ function VideoCard({ video, isTop, onSwipe, index }) {
           index <= 1 ? (
             <video
               ref={videoRef}
-              src={video.url}
+              src={media.src}
               preload={isTop ? 'auto' : 'metadata'}
               style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover' }}
               loop
