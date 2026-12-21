@@ -229,7 +229,6 @@
   grid-column: 1;
   grid-row: 1 / span 2;
   position: relative;
-  overflow: hidden;
   padding: clamp(1.5rem, 4vw, 2.5rem);
   z-index: 15;
 }
@@ -345,18 +344,9 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.35rem 1.45rem;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px dashed var(--text-color);
   text-decoration: none;
   color: var(--text-color);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
-}
-
-:root.dark .about-card-cta {
-  background: rgba(18, 18, 20, 0.75);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.3s ease, border 0.3s ease;
 }
 
 .about-card-cta::after {

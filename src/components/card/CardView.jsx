@@ -144,8 +144,6 @@ function CardView() {
           className="card-shell"
         >
           <div className="glass-panel card-panel">
-            <div className="paper-texture" />
-
             <div className="card-avatar-ring">
               <div className="card-avatar-inner">
                 {card.avatarImage ? (

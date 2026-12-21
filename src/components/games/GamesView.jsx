@@ -203,6 +203,7 @@ const GamesGraphics = React.memo(function GamesGraphics({ items }) {
 function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const imacWrapperRef = useRef(null);
   const [isTabHidden, setIsTabHidden] = useState(
     () => typeof document !== 'undefined' && document.hidden
   );
@@ -212,6 +213,30 @@ function GamesView() {
     const onVisibility = () => setIsTabHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  // Keep CRT 3D perspective strictly proportional to the iMac wrapper width across all viewports
+  // without using CSS containment (which breaks 3D compositing of cross-origin YouTube iframes).
+  useEffect(() => {
+    const el = imacWrapperRef.current;
+    if (!el) return undefined;
+    const syncPersp = () => {
+      const w = el.offsetWidth;
+      if (w > 20) {
+        el.style.setProperty('--imac-persp', `${Math.round(w * 1.02)}px`);
+      }
+    };
+    syncPersp();
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncPersp);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', syncPersp, { passive: true });
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', syncPersp);
+    };
   }, []);
   const [themeChangeCount, setThemeChangeCount] = useState(0);
   const [themePulses, setThemePulses] = useState([]);
@@ -564,65 +589,80 @@ function GamesView() {
 
         <div className="games-container">
           <div className="games-info">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeGame._id || activeGame.title}
-                initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
-                transition={{ duration: 0.36, ease: 'easeOut' }}
-                style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-              >
-                <div className="games-text-content">
-                  <h1 className="games-title">{activeGame.title}</h1>
+            <div className="games-title-slot">
+              <AnimatePresence mode="wait">
+                <motion.h1
+                  key={`title-${activeGame._id || activeGame.title}`}
+                  className="games-title"
+                  initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
+                  animate={{ opacity: 1, x: 0, filter: 'none' }}
+                  exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
+                  transition={{ duration: 0.36, ease: 'easeOut' }}
+                >
+                  {activeGame.title}
+                </motion.h1>
+              </AnimatePresence>
+            </div>
 
-                  <div className="games-desc">
-                    {genreLabel && (
-                      <div className="games-genre-tag">
-                        <FaGamepad style={{ marginRight: '0.5rem', fontSize: '1.1em', verticalAlign: 'text-bottom' }} />
-                        {genreLabel}
-                      </div>
-                    )}
-                    <p>{descriptionText}</p>
+            <div className="games-body-slot">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeGame._id || activeGame.title}
+                  initial={{ opacity: 0, x: slideDir * 28, filter: 'blur(8px)' }}
+                  animate={{ opacity: 1, x: 0, filter: 'none' }}
+                  exit={{ opacity: 0, x: slideDir * -24, filter: 'blur(8px)' }}
+                  transition={{ duration: 0.36, ease: 'easeOut' }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+                >
+                  <div className="games-text-content">
+                    <div className="games-desc">
+                      {genreLabel && (
+                        <div className="games-genre-tag">
+                          <FaGamepad style={{ marginRight: '0.5rem', fontSize: '1.1em', verticalAlign: 'text-bottom' }} />
+                          {genreLabel}
+                        </div>
+                      )}
+                      <p>{descriptionText}</p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="games-actions-row">
-                  {activeGame.playEmbedUrl ? (
-                    <button
-                      className="games-play-btn desktop-play-btn frutiger-button"
-                      onClick={() => setIsModalOpen(true)}
-                    >
-                      <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
-                    </button>
-                  ) : activeGame.externalUrl ? (
-                    <a
-                      href={activeGame.externalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="games-play-btn desktop-play-btn frutiger-button"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
-                    </a>
-                  ) : null}
+                  <div className="games-actions-row">
+                    {activeGame.playEmbedUrl ? (
+                      <button
+                        className="games-play-btn desktop-play-btn frutiger-button"
+                        onClick={() => setIsModalOpen(true)}
+                      >
+                        <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
+                      </button>
+                    ) : activeGame.externalUrl ? (
+                      <a
+                        href={activeGame.externalUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="games-play-btn desktop-play-btn frutiger-button"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        <FaPlay style={{ fontSize: '0.9em' }} /> {language === 'EN' ? 'Play Now' : 'Jugar Ahora'}
+                      </a>
+                    ) : null}
 
-                  {mobileHref && (
-                    <a
-                      href={mobileHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="games-play-btn mobile-play-btn frutiger-button"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <FaPlay style={{ fontSize: '0.9em' }} /> {mobileLabel}
-                    </a>
-                  )}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                    {mobileHref && (
+                      <a
+                        href={mobileHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="games-play-btn mobile-play-btn frutiger-button"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        <FaPlay style={{ fontSize: '0.9em' }} /> {mobileLabel}
+                      </a>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-            {/* Slide Navigator (appears automatically once additional games exist in DB) */}
+            {/* Slide Navigator (below play button on desktop; directly below game title on mobile/narrow) */}
             {gamesList.length > 1 && (
               <div className="games-slide-nav" aria-label="Game slide navigation">
                 <button
@@ -648,9 +688,10 @@ function GamesView() {
 
           <div className="imac-container">
             <motion.div
+              ref={imacWrapperRef}
               className="imac-wrapper"
               initial={{ opacity: 0, rotateY: -30, rotateX: 10, scale: 0.8, filter: 'blur(15px)' }}
-              animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'none' }}
               transition={{ duration: 1.5, delay: 0.3, type: 'spring', bounce: 0.4 }}
             >
               {/* Fallback box if imacg3.webp is missing. */}

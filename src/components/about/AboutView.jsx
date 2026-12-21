@@ -429,7 +429,6 @@ function AboutView() {
                 transition={{ duration: 0.75, delay: 0.3 }}
                 className="glass-panel about-bio-panel"
               >
-                <div className="paper-texture" />
                 <div
                   className="about-prose drop-cap"
                   dangerouslySetInnerHTML={{ __html: activeBioHtml }}
@@ -437,7 +436,7 @@ function AboutView() {
               </motion.section>
 
               {/* Cross-link to /card — right column under clutter on desktop, below bio on mobile/narrow */}
-              <Link to="/card" className="about-card-cta">
+              <Link to="/card" className="glass-panel about-card-cta">
                 <div>
                   <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', marginBottom: '0.25rem' }}>
                     {language === 'EN' ? 'Looking for all my links?' : '¿Buscas todos mis enlaces?'}
@@ -499,7 +498,7 @@ function AboutView() {
                     className="glass-panel"
                     style={{
                       padding: '2rem',
-                      borderLeft: '4px solid var(--about-accent)',
+                      borderLeft: '4px solid var(--text-color)',
                       fontStyle: 'italic',
                       lineHeight: '1.8'
                     }}
