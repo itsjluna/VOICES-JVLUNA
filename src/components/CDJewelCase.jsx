@@ -13,15 +13,6 @@ const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initi
   if (isOpen) hasOpened.current = true;
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const img1 = new Image();
-      img1.src = coverUrl ? coverUrl.replace('100x100bb', '600x600bb') : '';
-      const img2 = new Image();
-      img2.src = "/jewelcase.png";
-    }
-  }, [coverUrl]);
-
-  useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
     } else {
@@ -72,8 +63,10 @@ const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initi
           }}
         >
           <img 
-            src={coverUrl ? coverUrl.replace('100x100bb', '600x600bb') : ''} 
+            src={coverUrl ? coverUrl.replace('100x100bb', '300x300bb') : ''} 
             alt={`${albumName} by ${artist}`} 
+            loading="lazy"
+            decoding="async"
             style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '2px' }} 
             draggable="false"
           />
@@ -173,6 +166,7 @@ const CDModal = ({ layoutIdId, coverUrl, artist, albumName, previewUrl, onClose 
         <img 
           src={coverUrl ? coverUrl.replace('100x100bb', '600x600bb') : ''} // Request high res from iTunes API
           alt={`${albumName} by ${artist}`} 
+          decoding="async"
           style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px', transform: 'translateZ(10px)' }} 
         />
         <JewelCaseOverlay translateZ="20px" />
@@ -198,6 +192,8 @@ const JewelCaseOverlay = ({ translateZ = '0px' }) => (
   <img 
     src="/jewelcase.png"
     alt=""
+    loading="lazy"
+    decoding="async"
     style={{
       position: 'absolute',
       top: 0,

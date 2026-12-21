@@ -72,7 +72,13 @@ function buildPalette(rgbString) {
   };
 }
 
-export default function DevDitherTransition({ triggerKey, direction = 1, rgbString = '57, 255, 110' }) {
+const WAVE_LUT_SIZE = 256;
+const WAVE_THRESHOLD_LUT = Float32Array.from(
+  { length: WAVE_LUT_SIZE + 1 },
+  (_, i) => Math.pow(1 - i / WAVE_LUT_SIZE, 0.74) * 1.06
+);
+
+function DevDitherTransition({ triggerKey, direction = 1, rgbString = '57, 255, 110' }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const [isActive, setIsActive] = useState(false);
@@ -206,7 +212,7 @@ export default function DevDitherTransition({ triggerKey, direction = 1, rgbStri
           if (delta >= -0.30 && delta <= 0.30) {
             const bandDist = Math.abs(delta) / 0.30;
             const multiPattern = bayer * 0.56 + grain * 0.24 + mid * 0.2;
-            const waveThreshold = Math.pow(1 - bandDist, 0.74) * 1.06;
+            const waveThreshold = WAVE_THRESHOLD_LUT[Math.min(WAVE_LUT_SIZE, (bandDist * WAVE_LUT_SIZE) | 0)];
 
             if (multiPattern < waveThreshold) {
               if (bandDist < 0.34) {
@@ -268,3 +274,5 @@ export default function DevDitherTransition({ triggerKey, direction = 1, rgbStri
     />
   );
 }
+
+export default React.memo(DevDitherTransition);

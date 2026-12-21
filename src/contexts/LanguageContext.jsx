@@ -1,23 +1,31 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useCallback, useMemo } from 'react';
 
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
   // Default to Spanish (ES) as it's the original language of the site
   const [language, setLanguage] = useState(() => {
-    return localStorage.getItem('site_language') || 'ES';
+    try {
+      return localStorage.getItem('site_language') || 'ES';
+    } catch {
+      return 'ES';
+    }
   });
 
-  const toggleLanguage = () => {
+  const toggleLanguage = useCallback(() => {
     setLanguage(prev => {
       const next = prev === 'ES' ? 'EN' : 'ES';
-      localStorage.setItem('site_language', next);
+      try {
+        localStorage.setItem('site_language', next);
+      } catch {}
       return next;
     });
-  };
+  }, []);
+
+  const value = useMemo(() => ({ language, toggleLanguage }), [language, toggleLanguage]);
 
   return (
-    <LanguageContext.Provider value={{ language, toggleLanguage }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );

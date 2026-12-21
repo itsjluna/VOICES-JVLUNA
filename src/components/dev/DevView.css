@@ -57,6 +57,7 @@
   background: rgba(4, 6, 5, 0.92);
   border-bottom: 1px solid rgba(var(--term-rgb), 0.14);
   flex-shrink: 0;
+  contain: layout style;
 }
 
 .dev-header-left {
@@ -172,6 +173,7 @@
   width: 100%;
   overflow: hidden;
   background: #040605;
+  contain: strict;
 }
 
 .dev-curved-webgl-canvas {

@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { IndexScatter } from './IndexScatter';
 
 import api from '../api';
 import Polaroid from './Polaroid';
@@ -14,9 +13,10 @@ import PageWrapper from './PageWrapper';
 import BackButton from './BackButton';
 import { PERF_LITE } from '../perf';
 
+const POLAROID_CONTAINER_STYLE = { position: 'relative', zIndex: 1 };
+
 function PoemView() {
   const { id } = useParams();
-  const navigate = useNavigate();
   
   const { data: poem } = useQuery({
     queryKey: ['poem', id],
@@ -34,17 +34,6 @@ function PoemView() {
   useEffect(() => {
     setPoemLanguage(language);
   }, [language]);
-
-  const handleBack = () => {
-    if (window.history.length > 2) {
-      navigate(-1);
-    } else {
-      navigate('/index');
-    }
-  };
-
-  const titleText = poemLanguage === 'EN' ? poem?.titleEn : poem?.titleEs;
-  const contentText = poemLanguage === 'EN' ? poem?.contentEn : poem?.contentEs;
 
   const renderBackground = () => {
     switch (poem?.theme) {
@@ -149,7 +138,7 @@ function PoemView() {
                 alt={poem.title} 
                 credit={poem.imageCredit} 
                 polaroidClass="bookmark-polaroid"
-                containerStyle={{ position: 'relative', zIndex: 1 }}
+                containerStyle={POLAROID_CONTAINER_STYLE}
               />
 
               {/* Metallic Paperclip */}

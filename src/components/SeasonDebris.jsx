@@ -5,6 +5,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
   
   // WINTER: Snowflakes, Ice Crystals, Holly, and Frost Stars
   const WinterFrost = useMemo(() => {
+    if (theme !== 'winter') return null;
     return [...Array(28)].map((_, i) => {
       const top = Math.random() * 100;
       const left = Math.random() * 100;
@@ -13,7 +14,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
       
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: Math.random() * 0.4 + 0.5, transform: `rotate(${rotate}deg)`, willChange: 'transform', filter: 'drop-shadow(0px 3px 5px rgba(255,255,255,0.25))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: Math.random() * 0.4 + 0.5, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(0px 3px 5px rgba(255,255,255,0.25))' }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Classic Snowflake
             <>
@@ -57,10 +58,11 @@ export const SeasonDebris = React.memo(({ theme }) => {
         </svg>
       );
     });
-  }, []);
+  }, [theme]);
 
   // SPRING: Magnolias, Daisies, Tulips, & Lush Leaves
   const SpringMagnolias = useMemo(() => {
+    if (theme !== 'spring') return null;
     return [...Array(22)].map((_, i) => {
       const top = Math.random() * 100;
       const left = Math.random() * 100;
@@ -69,7 +71,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
       
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, willChange: 'transform', filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.15))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.15))' }} viewBox="0 0 100 100">
           {type > 0.75 ? (
             // Magnolia (Pink, larger and lusher)
             <g transform="scale(1.2) translate(-8, -8)">
@@ -110,10 +112,11 @@ export const SeasonDebris = React.memo(({ theme }) => {
         </svg>
       );
     });
-  }, []);
+  }, [theme]);
 
   // SUMMER: Watermelons, Lemons, Monstera Leaves, Sunflowers, & Fireflies
   const SummerCitrus = useMemo(() => {
+    if (theme !== 'summer') return null;
     const items = [...Array(24)].map((_, i) => {
       const top = Math.random() * 100;
       const left = Math.random() * 100;
@@ -122,7 +125,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
 
       return (
-        <svg key={`summer-${i}`} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, willChange: 'transform', filter: 'drop-shadow(2px 5px 6px rgba(0,0,0,0.2))' }} viewBox="0 0 100 100">
+        <svg key={`summer-${i}`} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(2px 5px 6px rgba(0,0,0,0.2))' }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Starfish (Round and soft)
             <>
@@ -206,10 +209,11 @@ export const SeasonDebris = React.memo(({ theme }) => {
     });
 
     return items;
-  }, []);
+  }, [theme]);
 
   // AUTUMN: Maple, Oak, Mushrooms, Acorns, & Birch Leaves
   const AutumnLeaves = useMemo(() => {
+    if (theme !== 'autumn') return null;
     return [...Array(28)].map((_, i) => {
       const top = Math.random() * 100;
       const left = Math.random() * 100;
@@ -218,7 +222,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
 
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, willChange: 'transform', filter: 'drop-shadow(3px 5px 6px rgba(0,0,0,0.25))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(3px 5px 6px rgba(0,0,0,0.25))' }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Rich Maple Leaf
             <>
@@ -268,7 +272,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
         </svg>
       );
     });
-  }, []);
+  }, [theme]);
 
   const renderDebris = () => {
     switch (theme) {
@@ -281,7 +285,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
   };
 
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 0, overflow: 'hidden', willChange: 'transform' }}>
+    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 0, overflow: 'hidden', contain: 'strict' }}>
       {renderDebris()}
     </div>
   );

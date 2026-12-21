@@ -1,20 +1,27 @@
-const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 
-const IntermissionPolaroid = React.memo(({ src, alt, credit, containerStyle = {}, wrapperClass = "", polaroidClass = "", children }) => {
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+const EMPTY_STYLE = {};
+
+const IntermissionPolaroid = React.memo(({ src, alt, credit, containerStyle = EMPTY_STYLE, wrapperClass = "", polaroidClass = "", children }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [rotation] = useState(() => (Math.random() * 8) - 4); // Random between -4 and 4 degrees
+  const rectRef = useRef(null);
   
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
+
+  const handleMouseEnter = (event) => {
+    rectRef.current = event.currentTarget.getBoundingClientRect();
+  };
   
   const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = rectRef.current || event.currentTarget.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
     const mouseY = event.clientY - rect.top;
     const centerX = rect.width / 2;
@@ -24,6 +31,7 @@ const IntermissionPolaroid = React.memo(({ src, alt, credit, containerStyle = {}
   };
 
   const handleMouseLeave = () => {
+    rectRef.current = null;
     x.set(0);
     y.set(0);
   };
@@ -42,6 +50,7 @@ const IntermissionPolaroid = React.memo(({ src, alt, credit, containerStyle = {}
       <div 
         className={wrapperClass}
         onClick={() => setIsOpen(true)}
+        onMouseEnter={handleMouseEnter}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         style={{ cursor: 'pointer', perspective: '1000px', ...containerStyle }}
@@ -55,9 +64,9 @@ const IntermissionPolaroid = React.memo(({ src, alt, credit, containerStyle = {}
             transformStyle: 'preserve-3d',
             transition: 'transform 0.1s ease-out'
           }}
-          whileHover={isHoverSupported ? { scale: 1.05, zIndex: 50  } : undefined} whileTap={{ scale: 0.95 }}
+          whileHover={isHoverSupported ? { scale: 1.05, zIndex: 50 } : undefined} whileTap={{ scale: 0.95 }}
         >
-          <img src={src} alt={alt} className="polaroid-img" style={{ transform: 'translateZ(10px)' }} loading="lazy" decoding="async" />
+          <img src={src} alt={alt} className="polaroid-img" style={{ transform: 'translateZ(10px)' }} fetchPriority="high" decoding="async" />
           {children}
           <div className="staple" style={{ transform: 'translateZ(15px)' }}></div>
         </motion.div>
@@ -143,7 +152,7 @@ const PolaroidModal = ({ src, alt, credit, onClose }) => {
           position: 'relative'
         }}
       >
-        <img src={src} alt={alt} style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', transform: 'translateZ(20px)' }} className="polaroid-img" loading="lazy" decoding="async" />
+        <img src={src} alt={alt} style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', transform: 'translateZ(20px)' }} className="polaroid-img" decoding="async" />
         <div className="staple" style={{ transform: 'rotate(-15deg) translateZ(25px)' }}></div>
         {credit && (
           <div style={{
@@ -167,6 +176,3 @@ const PolaroidModal = ({ src, alt, credit, onClose }) => {
 };
 
 export default IntermissionPolaroid;
-
-
-

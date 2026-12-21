@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import PageWrapper from '../PageWrapper';
 import BackButton from '../BackButton';
@@ -8,12 +8,23 @@ import SocialBackground from './SocialBackground';
 import { useLanguage } from '../../contexts/LanguageContext';
 import api from '../../api';
 
+const EMPTY_VIDEOS = [];
+
 function VideoView() {
   const { language } = useLanguage();
   const [cards, setCards] = useState([]);
-  const [browserInfo, setBrowserInfo] = useState('');
+  const [browserInfo] = useState(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown location';
+      const lang = navigator.language || 'en-US';
+      const platform = navigator.platform || 'Unknown OS';
+      return `Browsing from ${tz} | System: ${platform} | Locale: ${lang}`;
+    } catch {
+      return '';
+    }
+  });
 
-  const { data: videos = [], isLoading, refetch } = useQuery({
+  const { data: videos = EMPTY_VIDEOS, isLoading } = useQuery({
     queryKey: ['videos'],
     queryFn: async () => {
       const res = await api.get('/videos');
@@ -21,7 +32,7 @@ function VideoView() {
     }
   });
 
-  const [showTutorial, setShowTutorial] = useState(false);
+  const [, setShowTutorial] = useState(false);
 
   useEffect(() => {
     let initialCards = [...videos];
@@ -40,19 +51,13 @@ function VideoView() {
     setCards(initialCards);
   }, [videos]);
 
-  useEffect(() => {
-    // Gather browser info to personalize
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown location';
-    const lang = navigator.language || 'en-US';
-    const platform = navigator.platform || 'Unknown OS';
-    setBrowserInfo(`Browsing from ${tz} | System: ${platform} | Locale: ${lang}`);
-  }, []);
-
-  const handleSwipe = (id, direction) => {
-    if (showTutorial) {
-      setShowTutorial(false);
-      localStorage.setItem('videoSwipeTutorialSeen', 'true');
-    }
+  const handleSwipe = useCallback((id) => {
+    setShowTutorial((prev) => {
+      if (prev) {
+        try { localStorage.setItem('videoSwipeTutorialSeen', 'true'); } catch {}
+      }
+      return false;
+    });
     setCards(prev => {
       const swipedCard = prev.find(c => c._id === id);
       const newCards = prev.filter(c => c._id !== id);
@@ -63,14 +68,7 @@ function VideoView() {
       }
       return newCards;
     });
-  };
-
-  const handleRefresh = async () => {
-    const { data } = await refetch();
-    if (data && data.length > 0) {
-      setCards([...data].sort(() => Math.random() - 0.5));
-    }
-  };
+  }, []);
 
   return (
     <PageWrapper isLoading={isLoading} loadingTextEn="Loading feed..." loadingTextEs="Cargando videos...">
@@ -107,14 +105,14 @@ function VideoView() {
         }}>
 
           <AnimatePresence>
-            {cards.map((video, index) => {
+            {cards.slice(0, 4).map((video, index) => {
               const isTop = index === 0;
               return (
                 <VideoCard
                   key={video._id}
                   video={video}
                   isTop={isTop}
-                  onSwipe={(dir) => handleSwipe(video._id, dir)}
+                  onSwipe={handleSwipe}
                   index={index}
                 />
               );
@@ -126,5 +124,5 @@ function VideoView() {
   );
 }
 
-export default VideoView;
+export default React.memo(VideoView);
 

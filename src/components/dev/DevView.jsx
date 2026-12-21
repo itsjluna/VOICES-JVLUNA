@@ -96,7 +96,9 @@ function buildSlideCommand(slide, language) {
   return `./open "${slugifyTitle(title)}"`;
 }
 
-export default function DevView() {
+const BACK_BTN_STYLE = { marginTop: 0, marginBottom: 0 };
+
+function DevView() {
   const { language } = useLanguage();
 
   const { data: dbProjects = [], isLoading } = useQuery({
@@ -310,6 +312,8 @@ export default function DevView() {
 
   const slideCounter = `${String(safeIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
 
+  const handleZoomImage = useCallback((url) => setLightboxImage(url), []);
+
   return (
     <div
       className="dev-viewport"
@@ -323,7 +327,7 @@ export default function DevView() {
         <div className="dev-header-left">
           <BackButton
             className="dev-back-button"
-            style={{ marginTop: 0, marginBottom: 0 }}
+            style={BACK_BTN_STYLE}
           />
           <span className="dev-host-path">violet@paths:~/dev</span>
         </div>
@@ -377,7 +381,7 @@ export default function DevView() {
           slideKey={`${currentSlide._id || safeIndex}-${safeIndex}`}
           onPrevSlide={handlePrevSlide}
           onNextSlide={handleNextSlide}
-          onZoomImage={(url) => setLightboxImage(url)}
+          onZoomImage={handleZoomImage}
         />
 
         {/* On-demand Radial Bayer 8x8 Dither Transition Canvas (recycled from HydroTopologyCanvas) */}
@@ -422,7 +426,7 @@ export default function DevView() {
                   <span>ESC</span>
                 </button>
               </div>
-              <img src={lightboxImage} alt={activeTitle} className="dev-lightbox-img" />
+              <img src={lightboxImage} alt={activeTitle} decoding="async" className="dev-lightbox-img" />
             </motion.div>
           </motion.div>
         )}
@@ -430,3 +434,5 @@ export default function DevView() {
     </div>
   );
 }
+
+export default React.memo(DevView);

@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { FaExternalLinkAlt, FaPlay } from 'react-icons/fa';
-import CassetteModal from './CassetteModal';
+
+const CassetteModal = React.lazy(() => import('./CassetteModal'));
 
 const isHoverSupported =
   typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 
-const VinylDeckItem = ({ track, animColor }) => {
+const VinylDeckItem = React.memo(({ track, animColor }) => {
   const [isOpen, setIsOpen] = useState(false);
   const layoutIdId = `vinyl-${track._id}`;
 
@@ -52,18 +53,20 @@ const VinylDeckItem = ({ track, animColor }) => {
         createPortal(
           <AnimatePresence>
             {isOpen && (
-              <CassetteModal
-                layoutIdId={layoutIdId}
-                track={track}
-                animColor={animColor}
-                onClose={() => setIsOpen(false)}
-              />
+              <Suspense fallback={null}>
+                <CassetteModal
+                  layoutIdId={layoutIdId}
+                  track={track}
+                  animColor={animColor}
+                  onClose={() => setIsOpen(false)}
+                />
+              </Suspense>
             )}
           </AnimatePresence>,
           document.body
         )}
     </>
   );
-};
+});
 
 export default VinylDeckItem;

@@ -19,13 +19,34 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
-          if (id.includes('node_modules')) {
-            if (id.includes('framer-motion')) return 'framer-motion';
-            if (id.includes('react-icons')) return 'icons';
-            if (id.includes('@tanstack/react-query')) return 'react-query';
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) return 'react-vendor';
-            return 'vendor'; // all other deps
+          const normalized = id.replace(/\\/g, '/');
+          if (!normalized.includes('/node_modules/')) return undefined;
+          if (
+            normalized.includes('/node_modules/framer-motion/') ||
+            normalized.includes('/node_modules/motion-dom/') ||
+            normalized.includes('/node_modules/motion-utils/')
+          ) {
+            return 'framer-motion';
           }
+          if (normalized.includes('/node_modules/react-icons/')) {
+            return 'icons';
+          }
+          if (normalized.includes('/node_modules/@tanstack/')) {
+            return 'react-query';
+          }
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/scheduler/') ||
+            normalized.includes('/node_modules/react-router/') ||
+            normalized.includes('/node_modules/react-router-dom/')
+          ) {
+            return 'react-vendor';
+          }
+          if (normalized.includes('/node_modules/axios/')) {
+            return 'http';
+          }
+          return undefined;
         }
       }
     }

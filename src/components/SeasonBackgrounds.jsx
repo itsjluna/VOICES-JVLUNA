@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion';
+import { IS_TOUCH } from '../perf';
 
 const useMouseParallax = () => {
   const mouseX = useMotionValue(0);
@@ -9,28 +10,30 @@ const useMouseParallax = () => {
   const smoothY = useSpring(mouseY, { stiffness: 40, damping: 25, mass: 1.5 });
 
   useEffect(() => {
+    if (IS_TOUCH) return;
     const handleMove = (e) => {
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
       mouseX.set(nx);
       mouseY.set(ny);
     };
-    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mousemove', handleMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMove);
   }, [mouseX, mouseY]);
 
   return { smoothX, smoothY };
 };
 
+const getCurrentTimePhase = () => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 8) return 'dawn';
+  if (hour >= 8 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 20) return 'dusk';
+  return 'night';
+};
+
 const useTimePhase = () => {
-  const [timePhase, setTimePhase] = useState('day');
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 8) setTimePhase('dawn');
-    else if (hour >= 8 && hour < 17) setTimePhase('day');
-    else if (hour >= 17 && hour < 20) setTimePhase('dusk');
-    else setTimePhase('night');
-  }, []);
+  const [timePhase] = useState(getCurrentTimePhase);
   return timePhase;
 };
 
@@ -289,18 +292,22 @@ export const Spring = React.memo(() => {
   }, [leafColor, hillFg]);
 
   const glowingPollen = useMemo(() => {
-    return [...Array(60)].map((_, i) => {
-      const left = Math.random() * 1200 - 100;
-      const top = Math.random() * 1000 + 200;
-      const dur = Math.random() * 8 + 6;
-      return (
-        <circle key={`pollen-${i}`} cx={left} cy={top} r={Math.random() * 2 + 1} fill="#e2f1af" opacity={Math.random() * 0.6 + 0.4} filter="drop-shadow(0 0 6px #e2f1af)">
-          <animate attributeName="cy" from={top} to={top - 500} dur={`${dur}s`} repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0; 1; 0.2; 0.8; 0" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
-          <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*60-30},0; 0,0`} dur={`${dur*1.2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-        </circle>
-      );
-    });
+    return (
+      <g filter="drop-shadow(0 0 6px #e2f1af)">
+        {[...Array(60)].map((_, i) => {
+          const left = Math.random() * 1200 - 100;
+          const top = Math.random() * 1000 + 200;
+          const dur = Math.random() * 8 + 6;
+          return (
+            <circle key={`pollen-${i}`} cx={left} cy={top} r={Math.random() * 2 + 1} fill="#e2f1af" opacity={Math.random() * 0.6 + 0.4}>
+              <animate attributeName="cy" from={top} to={top - 500} dur={`${dur}s`} repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0; 1; 0.2; 0.8; 0" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
+              <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*60-30},0; 0,0`} dur={`${dur*1.2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+            </circle>
+          );
+        })}
+      </g>
+    );
   }, []);
 
   const lightRays = useMemo(() => {
@@ -430,18 +437,22 @@ export const Summer = React.memo(() => {
   const { mntnBg, mntnFg, lake, coast, sky } = colors[timePhase];
 
   const fireflies = useMemo(() => {
-    return [...Array(40)].map((_, i) => {
-      const cx = Math.random() * 1200 - 100;
-      const cy = Math.random() * 400 + 400;
-      const r = Math.random() * 3 + 1.5;
-      const dur = Math.random() * 4 + 3;
-      return (
-        <circle key={i} cx={cx} cy={cy} r={r} fill="#e9ff70" filter="drop-shadow(0 0 8px #e9ff70)">
-          <animate attributeName="opacity" values="0.1; 1; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-          <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*80-40},${Math.random()*80-40}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-        </circle>
-      );
-    });
+    return (
+      <g filter="drop-shadow(0 0 8px #e9ff70)">
+        {[...Array(40)].map((_, i) => {
+          const cx = Math.random() * 1200 - 100;
+          const cy = Math.random() * 400 + 400;
+          const r = Math.random() * 3 + 1.5;
+          const dur = Math.random() * 4 + 3;
+          return (
+            <circle key={i} cx={cx} cy={cy} r={r} fill="#e9ff70">
+              <animate attributeName="opacity" values="0.1; 1; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+              <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*80-40},${Math.random()*80-40}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+            </circle>
+          );
+        })}
+      </g>
+    );
   }, []);
 
   const summerRain = useMemo(() => {
@@ -480,17 +491,21 @@ export const Summer = React.memo(() => {
   }, []);
 
   const goldenDust = useMemo(() => {
-    return [...Array(60)].map((_, i) => {
-      const cx = Math.random() * 1200 - 100;
-      const cy = Math.random() * 800 + 200;
-      const dur = Math.random() * 8 + 6;
-      return (
-        <circle key={`dust-${i}`} cx={cx} cy={cy} r={Math.random() * 2 + 0.5} fill="#ffcc70" opacity={Math.random() * 0.5 + 0.2} filter="drop-shadow(0 0 3px #ffcc70)">
-          <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-          <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*40-20},${Math.random()*40-20}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-        </circle>
-      );
-    });
+    return (
+      <g filter="drop-shadow(0 0 3px #ffcc70)">
+        {[...Array(60)].map((_, i) => {
+          const cx = Math.random() * 1200 - 100;
+          const cy = Math.random() * 800 + 200;
+          const dur = Math.random() * 8 + 6;
+          return (
+            <circle key={`dust-${i}`} cx={cx} cy={cy} r={Math.random() * 2 + 0.5} fill="#ffcc70" opacity={Math.random() * 0.5 + 0.2}>
+              <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+              <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*40-20},${Math.random()*40-20}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+            </circle>
+          );
+        })}
+      </g>
+    );
   }, []);
 
   const bgLayer = (

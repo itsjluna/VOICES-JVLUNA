@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Russo+One&display=swap');
-
 /* Smooth Houdini custom property interpolation for Frutiger Aero theme morphing */
 @property --theme-c1 {
   syntax: '<color>';
@@ -55,6 +53,7 @@
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  contain: strict;
 }
 .aero-bubble {
   position: absolute;
@@ -75,27 +74,12 @@
   will-change: transform, opacity;
   backface-visibility: hidden;
   transform: translateZ(0);
-  backface-visibility: hidden;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  transform: translateZ(0);
 }
 @keyframes floatUp {
   0% { transform: translate3d(0, 100vh, 0) scale(0.5); opacity: 0; }
   10% { opacity: 1; }
   90% { opacity: 1; }
   100% { transform: translate3d(0, -20vh, 0) scale(1.2); opacity: 0; }
-}
-
-.aero-light {
-  position: absolute;
-  width: 150vw;
-  height: 50vh;
-  background: radial-gradient(ellipse, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
-  top: -20vh;
-  left: -25vw;
-  pointer-events: none;
-  transform: rotate(-15deg);
 }
 
 /* LAYOUT */
@@ -107,7 +91,7 @@
   gap: 4rem;
   width: 90%;
   max-width: 1200px;
-  z-index: 2;
+  z-index: 10;
   margin-top: 4rem;
 }
 
@@ -274,6 +258,7 @@
   transform-origin: center center;
   background: #000;
   overflow: hidden;
+  contain: layout paint style;
   box-shadow: inset 0 0 35px rgba(0,0,0,1), inset 0 0 15px rgba(0,0,0,0.8);
   z-index: 1;
   border-radius: 0% / 0%;
@@ -305,9 +290,7 @@
   object-fit: cover;
   border: none;
   pointer-events: none;
-  will-change: transform;
   backface-visibility: hidden;
-  transform: translateZ(0);
   transform: translateZ(0);
 }
 
@@ -353,19 +336,12 @@
   position: absolute;
   opacity: 0.8;
   transition: transform 0.3s ease;
-  will-change: transform;
   backface-visibility: hidden;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-  transform: translateZ(0);
 }
 .graphic-img {
   position: absolute;
   opacity: 0.6;
   animation: floatGraphic 6s infinite ease-in-out;
-  will-change: transform;
-  backface-visibility: hidden;
-  transform: translateZ(0);
   backface-visibility: hidden;
   transform: translateZ(0);
 }
@@ -373,8 +349,6 @@
   0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
   50% { transform: translateY(-15px) rotate(5deg); }
 }
-
-.games-container { z-index: 10; }
 
 /* DYNAMIC FULL BLEED BACKGROUND */
 .games-fullbleed-bg {
@@ -384,6 +358,7 @@
   z-index: -2;
   overflow: hidden;
   background-color: var(--theme-c1);
+  contain: strict;
 }
 
 /* FLUID MESH ORBS */

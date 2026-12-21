@@ -1,16 +1,26 @@
-const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import '../App.css';
+
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 
 const Sticker = React.memo(({ src, style }) => {
   const [isShiny, setIsShiny] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [entranceDelay] = useState(() => Math.random() * 0.5);
+  const shineTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (shineTimerRef.current) clearTimeout(shineTimerRef.current);
+    };
+  }, []);
 
   const handleClick = () => {
     setIsShiny(false);
+    if (shineTimerRef.current) clearTimeout(shineTimerRef.current);
     // trigger reflow to restart animation
-    setTimeout(() => setIsShiny(true), 10);
+    shineTimerRef.current = setTimeout(() => setIsShiny(true), 10);
   };
 
   return (
@@ -25,9 +35,9 @@ const Sticker = React.memo(({ src, style }) => {
       whileHover={isHoverSupported ? { scale: 1.05 } : undefined} whileTap={{ scale: 0.95 }}
       initial={{ opacity: 0, scale: 0 }}
       animate={{ opacity: imgLoaded ? 1 : 0, scale: imgLoaded ? 1 : 0 }}
-      transition={{ type: 'spring', stiffness: 200, damping: 20, delay: Math.random() * 0.5, opacity: { duration: 0.4 } }}
+      transition={{ type: 'spring', stiffness: 200, damping: 20, delay: entranceDelay, opacity: { duration: 0.4 } }}
     >
-      <img src={src} onLoad={() => setImgLoaded(true)} style={{ width: '100%', height: '100%', display: 'block', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))' }} draggable={false} alt="sticker" />
+      <img src={src} loading="lazy" decoding="async" onLoad={() => setImgLoaded(true)} style={{ width: '100%', height: '100%', display: 'block', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))' }} draggable={false} alt="sticker" />
       
       {/* Plastic Texture Overlay */}
       <div style={{
@@ -61,6 +71,3 @@ const Sticker = React.memo(({ src, style }) => {
 });
 
 export default Sticker;
-
-
-

@@ -89,11 +89,14 @@ function AdminDashboard() {
 
   const handleBulkDelete = async () => {
     if (!confirm(`Are you sure you want to delete ${selectedItems.size} selected item(s)?`)) return;
-    for (const key of selectedItems) {
-      const [type, id] = key.split(':');
-      if (type === 'chapter') await api.delete(`/chapters/${id}`);
-      else if (type === 'poem') await api.delete(`/poems/${id}`);
-    }
+    await Promise.all(
+      Array.from(selectedItems).map((key) => {
+        const [type, id] = key.split(':');
+        if (type === 'chapter') return api.delete(`/chapters/${id}`);
+        if (type === 'poem') return api.delete(`/poems/${id}`);
+        return Promise.resolve();
+      })
+    );
     setSelectedItems(new Set());
     fetchData();
   };
@@ -113,23 +116,33 @@ function AdminDashboard() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
-  // Drafts logic
+  // Drafts logic (debounced to avoid JSON parse/stringify on every keystroke)
   useEffect(() => {
-    const drafts = JSON.parse(localStorage.getItem('admin_drafts') || '{}');
-    let changed = false;
-    
-    // Only auto-save if modal is open and it's a new entry (no _id)
-    if (isChapterModalOpen && !chapterForm._id) { drafts.chapter = chapterForm; changed = true; }
-    if (isPoemModalOpen && !poemForm._id) { drafts.poem = poemForm; changed = true; }
-    if (isIntermissionModalOpen && !intermissionForm._id) { drafts.intermission = intermissionForm; changed = true; }
-    if (isVentModalOpen && !ventForm._id) { drafts.vent = ventForm; changed = true; }
-    if (isVisualModalOpen && !visualForm._id) { drafts.visual = visualForm; changed = true; }
-    if (isDevModalOpen && !devForm._id) { drafts.dev = devForm; changed = true; }
-    if (isGameModalOpen && !gameForm._id) { drafts.game = gameForm; changed = true; }
-    
-    if (changed) {
-      localStorage.setItem('admin_drafts', JSON.stringify(drafts));
-    }
+    const hasOpenNew =
+      (isChapterModalOpen && !chapterForm._id) ||
+      (isPoemModalOpen && !poemForm._id) ||
+      (isIntermissionModalOpen && !intermissionForm._id) ||
+      (isVentModalOpen && !ventForm._id) ||
+      (isVisualModalOpen && !visualForm._id) ||
+      (isDevModalOpen && !devForm._id) ||
+      (isGameModalOpen && !gameForm._id);
+    if (!hasOpenNew) return;
+
+    const timer = setTimeout(() => {
+      try {
+        const drafts = JSON.parse(localStorage.getItem('admin_drafts') || '{}');
+        if (isChapterModalOpen && !chapterForm._id) drafts.chapter = chapterForm;
+        if (isPoemModalOpen && !poemForm._id) drafts.poem = poemForm;
+        if (isIntermissionModalOpen && !intermissionForm._id) drafts.intermission = intermissionForm;
+        if (isVentModalOpen && !ventForm._id) drafts.vent = ventForm;
+        if (isVisualModalOpen && !visualForm._id) drafts.visual = visualForm;
+        if (isDevModalOpen && !devForm._id) drafts.dev = devForm;
+        if (isGameModalOpen && !gameForm._id) drafts.game = gameForm;
+        localStorage.setItem('admin_drafts', JSON.stringify(drafts));
+      } catch {}
+    }, 400);
+
+    return () => clearTimeout(timer);
   }, [chapterForm, poemForm, intermissionForm, ventForm, visualForm, devForm, gameForm, isChapterModalOpen, isPoemModalOpen, isIntermissionModalOpen, isVentModalOpen, isVisualModalOpen, isDevModalOpen, isGameModalOpen]);
 
   const clearDraft = (type) => {
@@ -160,7 +173,7 @@ function AdminDashboard() {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -191,10 +204,11 @@ function AdminDashboard() {
         }
       }
       
-      const tokenRes = await api.post('/upload-token', { filename: idPrefix, ext });
+      const [tokenRes, credsRes] = await Promise.all([
+        api.post('/upload-token', { filename: idPrefix, ext }),
+        api.get('/supabase-creds')
+      ]);
       const { token, path } = tokenRes.data;
-      
-      const credsRes = await api.get('/supabase-creds');
       const { url, anonKey } = credsRes.data;
       const supabase = createClient(url, anonKey);
 

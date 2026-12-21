@@ -1,23 +1,50 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PageWrapper from '../PageWrapper';
 import BackButton from '../BackButton';
 import { FaTimes, FaPencilAlt, FaHandPointDown } from 'react-icons/fa';
 import api from '../../api';
-import Sketchpad from './Sketchpad';
 import './VisualsView.css';
+
+const Sketchpad = React.lazy(() => import('./Sketchpad'));
+
+const EMPTY_VISUALS = [];
+const FRAME_COLORS = ['frame-gold', 'frame-silver', 'frame-wood'];
+const SOUVENIRS = [
+  { src: '/souvenirs/conepine.png', style: { top: '10%', left: '5%', '--rot': '-15deg', width: '80px', '--float-duration': '6s' } },
+  { src: '/souvenirs/mapleleaf.png', style: { top: '30%', right: '8%', '--rot': '25deg', width: '90px', '--float-duration': '8s' } },
+  { src: '/souvenirs/marquesitayucateca.png', style: { top: '60%', left: '12%', '--rot': '-5deg', width: '120px', '--float-duration': '7s' } },
+  { src: '/souvenirs/conepine.png', style: { top: '80%', right: '15%', '--rot': '45deg', width: '60px', '--float-duration': '9s' } }
+];
+
+function getInitialColumns() {
+  if (typeof window === 'undefined') return 3;
+  if (window.innerWidth >= 1024) return 3;
+  if (window.innerWidth >= 640) return 2;
+  return 1;
+}
 
 function VisualsView() {
   const { language } = useLanguage();
-  const [visuals, setVisuals] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: visuals = EMPTY_VISUALS, isLoading } = useQuery({
+    queryKey: ['visuals'],
+    queryFn: async () => {
+      const res = await api.get('/visuals');
+      return Array.isArray(res.data) ? res.data : [];
+    }
+  });
   const [selectedVisual, setSelectedVisual] = useState(null);
-  const [columnsCount, setColumnsCount] = useState(3);
+  const [columnsCount, setColumnsCount] = useState(getInitialColumns);
   const [isSketchpadOpen, setIsSketchpadOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
   const [showTapHint, setShowTapHint] = useState(() => {
-    return localStorage.getItem('voices_visuals_hint_seen') !== 'true';
+    try {
+      return localStorage.getItem('voices_visuals_hint_seen') !== 'true';
+    } catch {
+      return false;
+    }
   });
 
   useEffect(() => {
@@ -28,38 +55,30 @@ function VisualsView() {
     return () => observer.disconnect();
   }, []);
 
-  const handleArtworkClick = (visual) => {
+  const handleArtworkClick = useCallback((visual) => {
     setSelectedVisual(visual);
-    if (showTapHint) {
-      setShowTapHint(false);
-      localStorage.setItem('voices_visuals_hint_seen', 'true');
-    }
-  };
-
-  useEffect(() => {
-    const fetchVisuals = async () => {
-      try {
-        const res = await api.get('/visuals');
-        setVisuals(res.data);
-      } catch (err) {
-        console.error("Error fetching visuals:", err);
-      } finally {
-        setIsLoading(false);
+    setShowTapHint((prev) => {
+      if (prev) {
+        try { localStorage.setItem('voices_visuals_hint_seen', 'true'); } catch {}
       }
-    };
-    fetchVisuals();
+      return false;
+    });
   }, []);
 
-  // Update columns count based on window resize
+  // Update columns count based on window resize (debounced + passive)
   useEffect(() => {
+    let timer = null;
     const updateColumns = () => {
-      if (window.innerWidth >= 1024) setColumnsCount(3);
-      else if (window.innerWidth >= 640) setColumnsCount(2);
-      else setColumnsCount(1);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setColumnsCount(getInitialColumns());
+      }, 120);
     };
-    updateColumns();
-    window.addEventListener('resize', updateColumns);
-    return () => window.removeEventListener('resize', updateColumns);
+    window.addEventListener('resize', updateColumns, { passive: true });
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('resize', updateColumns);
+    };
   }, []);
 
   useEffect(() => {
@@ -67,7 +86,7 @@ function VisualsView() {
     
     const dismissHint = () => {
       setShowTapHint(false);
-      localStorage.setItem('voices_visuals_hint_seen', 'true');
+      try { localStorage.setItem('voices_visuals_hint_seen', 'true'); } catch {}
     };
 
     window.addEventListener('scroll', dismissHint, { passive: true });
@@ -81,22 +100,18 @@ function VisualsView() {
     };
   }, [showTapHint]);
 
-  const closeModal = () => setSelectedVisual(null);
+  const closeModal = useCallback(() => setSelectedVisual(null), []);
+  const closeSketchpad = useCallback(() => setIsSketchpadOpen(false), []);
 
   // Distribute items into columns (bulletproof masonry)
   const activeCols = Math.max(1, Math.min(visuals.length, columnsCount));
-  const columnData = Array.from({ length: activeCols }, () => []);
-  visuals.forEach((visual, index) => {
-    columnData[index % activeCols].push(visual);
-  });
-
-  // Optimized souvenirs for background clutter
-  const souvenirs = [
-    { src: '/souvenirs/conepine.png', style: { top: '10%', left: '5%', '--rot': '-15deg', width: '80px', '--float-duration': '6s' } },
-    { src: '/souvenirs/mapleleaf.png', style: { top: '30%', right: '8%', '--rot': '25deg', width: '90px', '--float-duration': '8s' } },
-    { src: '/souvenirs/marquesitayucateca.png', style: { top: '60%', left: '12%', '--rot': '-5deg', width: '120px', '--float-duration': '7s' } },
-    { src: '/souvenirs/conepine.png', style: { top: '80%', right: '15%', '--rot': '45deg', width: '60px', '--float-duration': '9s' } }
-  ];
+  const columnData = useMemo(() => {
+    const cols = Array.from({ length: activeCols }, () => []);
+    visuals.forEach((visual, index) => {
+      cols[index % activeCols].push(visual);
+    });
+    return cols;
+  }, [visuals, activeCols]);
 
   // Watercolor Blooms for background - smaller, more liquid and varied
   const watercolorBlooms = useMemo(() => {
@@ -153,8 +168,8 @@ function VisualsView() {
               }}
             />
           ))}
-          {souvenirs.map((sov, idx) => (
-            <img key={idx} src={sov.src} className="souvenir-bg" style={sov.style} alt="" />
+          {SOUVENIRS.map((sov, idx) => (
+            <img key={idx} src={sov.src} loading="lazy" decoding="async" className="souvenir-bg" style={sov.style} alt="" />
           ))}
         </div>
         
@@ -211,9 +226,9 @@ function VisualsView() {
                   // Calculate a staggered delay based on total index for a nice wave entry
                   const totalIndex = (index * activeCols) + colIndex;
                   const isFirst = totalIndex === 0;
+                  const isAboveFold = totalIndex < activeCols;
                   // Frame styles logic
-                  const frameColors = ['frame-gold', 'frame-silver', 'frame-wood'];
-                  const frameColor = frameColors[totalIndex % frameColors.length];
+                  const frameColor = FRAME_COLORS[totalIndex % FRAME_COLORS.length];
                   
                   return (
                   <motion.div 
@@ -229,7 +244,14 @@ function VisualsView() {
                       <div className={`artwork-frame-wrapper ${frameColor}`}>
                         <div className="frame-border"></div>
                         <div className="frame-matte">
-                          <img src={visual.image} alt={language === 'EN' ? visual.titleEn : visual.titleEs} className="artwork-image" loading="lazy" />
+                          <img
+                            src={visual.image}
+                            alt={language === 'EN' ? visual.titleEn : visual.titleEs}
+                            className="artwork-image"
+                            loading={isAboveFold ? 'eager' : 'lazy'}
+                            fetchPriority={isAboveFold ? 'high' : 'auto'}
+                            decoding="async"
+                          />
                         </div>
                         <AnimatePresence>
                           {showTapHint && isFirst && (
@@ -281,7 +303,7 @@ function VisualsView() {
               >
                 <button className="visual-modal-close" onClick={closeModal}><FaTimes size={16} /></button>
                 <div className="visual-modal-image-container">
-                  <img src={selectedVisual.image} alt="Artwork" />
+                  <img src={selectedVisual.image} alt="Artwork" decoding="async" />
                 </div>
                 <div className="visual-modal-info">
                   <h2>{language === 'EN' ? (selectedVisual.titleEn || selectedVisual.titleEs) : (selectedVisual.titleEs || selectedVisual.titleEn)}</h2>
@@ -312,7 +334,9 @@ function VisualsView() {
 
         <AnimatePresence>
           {isSketchpadOpen && (
-            <Sketchpad onClose={() => setIsSketchpadOpen(false)} />
+            <Suspense fallback={null}>
+              <Sketchpad onClose={closeSketchpad} />
+            </Suspense>
           )}
         </AnimatePresence>
       </PageWrapper>

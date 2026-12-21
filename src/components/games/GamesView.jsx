@@ -94,7 +94,33 @@ function parsePreviewMedia(rawUrl) {
   return { type: 'video', src: trimmed };
 }
 
-export default function GamesView() {
+function buildClutterItems() {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 900;
+  return [
+    { src: '/games/ps2.png', top: isMobile ? '2%' : '5%', left: isMobile ? '2%' : '5%', width: isMobile ? '180px' : '300px', transform: 'rotate(-15deg)' },
+    { src: '/games/dualshock2.png', bottom: isMobile ? '5%' : '10%', right: isMobile ? '2%' : '5%', width: isMobile ? '150px' : '250px', transform: 'rotate(25deg)' },
+    { src: '/games/bot-ster.png', bottom: isMobile ? '2%' : '5%', left: isMobile ? '5%' : '10%', width: isMobile ? '120px' : '200px', transform: 'rotate(-5deg)' },
+    { src: '/games/iphone.png', top: isMobile ? '10%' : '15%', right: isMobile ? '5%' : '15%', width: isMobile ? '100px' : '150px', transform: 'rotate(15deg)' },
+    { src: '/games/xperiax10.png', top: isMobile ? '85%' : '50%', left: isMobile ? '2%' : '2%', width: isMobile ? '90px' : '120px', transform: 'rotate(-30deg)' }
+  ];
+}
+
+function buildGraphicItems() {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 900;
+  return [
+    { src: 'y2kstar.png', style: { top: isMobile ? '5%' : '20%', left: isMobile ? '80%' : '30%', width: '80px', animationDelay: '0s' } },
+    { src: 'y2kheart.png', style: { top: isMobile ? '15%' : '10%', right: isMobile ? '85%' : '35%', width: '90px', animationDelay: '1s' } },
+    { src: 'y2ksphere.png', style: { bottom: isMobile ? '15%' : '20%', left: isMobile ? '80%' : '25%', width: '120px', animationDelay: '2s' } },
+    { src: 'y2kflower.png', style: { bottom: isMobile ? '5%' : '30%', right: isMobile ? '85%' : '20%', width: '100px', animationDelay: '0.5s' } },
+    { src: 'y2kstar2.png', style: { top: isMobile ? '40%' : '40%', right: '5%', width: '70px', animationDelay: '1.5s' } },
+    { src: 'y2keart.png', style: { bottom: isMobile ? '40%' : '15%', right: isMobile ? '10%' : '40%', width: '85px', animationDelay: '2.5s' } },
+    { src: 'y2kclover.png', style: { top: isMobile ? '60%' : '60%', left: isMobile ? '5%' : '15%', width: '95px', animationDelay: '0.2s' } },
+    { src: 'y2kflag.png', style: { top: isMobile ? '2%' : '5%', left: '50%', width: '110px', animationDelay: '1.2s' } },
+    { src: 'y2kshine.png', style: { bottom: isMobile ? '2%' : '5%', left: '45%', width: '60px', animationDelay: '0.8s' } }
+  ];
+}
+
+function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [themeIdx, setThemeIdx] = useState(0);
@@ -274,34 +300,19 @@ export default function GamesView() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [gamesList.length, isModalOpen, switchSlide]);
 
-  const [clutterItems, setClutterItems] = useState([]);
-  const [graphicItems, setGraphicItems] = useState([]);
+  const [clutterItems] = useState(buildClutterItems);
+  const [graphicItems] = useState(buildGraphicItems);
+  const crtVideoRef = useRef(null);
 
   useEffect(() => {
-    const isMobile = window.innerWidth < 900;
-
-    // Dynamic positions for clutter
-    setClutterItems([
-      { src: '/games/ps2.png', top: isMobile ? '2%' : '5%', left: isMobile ? '2%' : '5%', width: isMobile ? '180px' : '300px', transform: 'rotate(-15deg)' },
-      { src: '/games/dualshock2.png', bottom: isMobile ? '5%' : '10%', right: isMobile ? '2%' : '5%', width: isMobile ? '150px' : '250px', transform: 'rotate(25deg)' },
-      { src: '/games/bot-ster.png', bottom: isMobile ? '2%' : '5%', left: isMobile ? '5%' : '10%', width: isMobile ? '120px' : '200px', transform: 'rotate(-5deg)' },
-      { src: '/games/iphone.png', top: isMobile ? '10%' : '15%', right: isMobile ? '5%' : '15%', width: isMobile ? '100px' : '150px', transform: 'rotate(15deg)' },
-      { src: '/games/xperiax10.png', top: isMobile ? '85%' : '50%', left: isMobile ? '2%' : '2%', width: isMobile ? '90px' : '120px', transform: 'rotate(-30deg)' }
-    ]);
-
-    // Dynamic positions for Y2K graphics
-    setGraphicItems([
-      { src: 'y2kstar.png', style: { top: isMobile ? '5%' : '20%', left: isMobile ? '80%' : '30%', width: '80px', animationDelay: '0s' } },
-      { src: 'y2kheart.png', style: { top: isMobile ? '15%' : '10%', right: isMobile ? '85%' : '35%', width: '90px', animationDelay: '1s' } },
-      { src: 'y2ksphere.png', style: { bottom: isMobile ? '15%' : '20%', left: isMobile ? '80%' : '25%', width: '120px', animationDelay: '2s' } },
-      { src: 'y2kflower.png', style: { bottom: isMobile ? '5%' : '30%', right: isMobile ? '85%' : '20%', width: '100px', animationDelay: '0.5s' } },
-      { src: 'y2kstar2.png', style: { top: isMobile ? '40%' : '40%', right: '5%', width: '70px', animationDelay: '1.5s' } },
-      { src: 'y2keart.png', style: { bottom: isMobile ? '40%' : '15%', right: isMobile ? '10%' : '40%', width: '85px', animationDelay: '2.5s' } },
-      { src: 'y2kclover.png', style: { top: isMobile ? '60%' : '60%', left: isMobile ? '5%' : '15%', width: '95px', animationDelay: '0.2s' } },
-      { src: 'y2kflag.png', style: { top: isMobile ? '2%' : '5%', left: '50%', width: '110px', animationDelay: '1.2s' } },
-      { src: 'y2kshine.png', style: { bottom: isMobile ? '2%' : '5%', left: '45%', width: '60px', animationDelay: '0.8s' } }
-    ]);
-  }, []);
+    const vid = crtVideoRef.current;
+    if (!vid) return;
+    if (isModalOpen) {
+      vid.pause();
+    } else {
+      vid.play().catch(() => {});
+    }
+  }, [isModalOpen]);
 
   const previewMedia = useMemo(
     () => parsePreviewMedia(screenGame.previewVideoUrl),
@@ -502,7 +513,7 @@ export default function GamesView() {
               transition={{ duration: 1.2, delay: i * 0.15, type: 'spring', bounce: 0.4 }}
               style={{ position: 'absolute', top: item.top, bottom: item.bottom, left: item.left, right: item.right, width: item.width }}
             >
-              <img src={item.src} alt="" className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
+              <img src={item.src} alt="" loading="lazy" decoding="async" className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
             </motion.div>
           ))}
         </div>
@@ -517,7 +528,7 @@ export default function GamesView() {
               transition={{ duration: 1, delay: 0.3 + i * 0.1, type: 'spring', bounce: 0.5 }}
               style={{ position: 'absolute', top: g.style.top, bottom: g.style.bottom, left: g.style.left, right: g.style.right, width: g.style.width }}
             >
-              <img src={`/games/graphics/${g.src}`} alt="" className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
+              <img src={`/games/graphics/${g.src}`} alt="" loading="lazy" decoding="async" className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
             </motion.div>
           ))}
         </div>
@@ -619,6 +630,8 @@ export default function GamesView() {
                 <img
                   src="/games/imacg3.png"
                   alt="iMac G3"
+                  fetchPriority="high"
+                  decoding="async"
                   className="imac-image"
                   onError={(e) => {
                     e.target.style.display = 'none';
@@ -630,19 +643,24 @@ export default function GamesView() {
               <div className={`imac-screen crt-phase-${crtPhase}`}>
                 <div className="crt-tube-stage">
                   {previewMedia.type === 'youtube' ? (
-                    <iframe
-                      key={previewMedia.src}
-                      className="crt-video"
-                      src={iframeLoaded ? previewMedia.src : ''}
-                      title={`${screenGame.title} Trailer`}
-                      frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    ></iframe>
+                    iframeLoaded && !isModalOpen ? (
+                      <iframe
+                        key={previewMedia.src}
+                        className="crt-video"
+                        src={previewMedia.src}
+                        loading="lazy"
+                        title={`${screenGame.title} Trailer`}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      ></iframe>
+                    ) : null
                   ) : previewMedia.type === 'video' ? (
                     <video
+                      ref={crtVideoRef}
                       key={previewMedia.src}
                       className="crt-video"
                       src={previewMedia.src}
+                      preload="metadata"
                       autoPlay
                       muted
                       loop
@@ -704,3 +722,5 @@ export default function GamesView() {
     </PageWrapper>
   );
 }
+
+export default React.memo(GamesView);

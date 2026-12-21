@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { FaPlane, FaTrain, FaBus } from 'react-icons/fa';
@@ -24,9 +24,17 @@ const souvenirs = [
   { src: '/souvenirs/macarronargentino.png', titleEn: 'Macarrón Argentino', titleEs: 'Macarrón Argentino', descEn: 'Sweet macaron.', descEs: 'Macarrón dulce.' }
 ];
 
+const POLAROID_CONTAINER_STYLE = { margin: 0, boxShadow: '0 20px 40px rgba(0,0,0,0.3)', position: 'relative', zIndex: 1 };
+const SOUVENIR_STYLE = {
+  position: 'absolute',
+  bottom: '-40px',
+  right: '-60px',
+  width: '140px',
+  zIndex: 20
+};
+
 function IntermissionView() {
   const { id } = useParams();
-  const navigate = useNavigate();
   
   const { data: intermission } = useQuery({
     queryKey: ['intermission', id],
@@ -37,19 +45,29 @@ function IntermissionView() {
     enabled: !!id,
   });
 
-  const [passenger, setPassenger] = useState('WANDERING SOUL');
+  const [passenger, setPassenger] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('visitor_ip_label');
+      if (cached) return cached;
+    } catch {}
+    return 'WANDERING SOUL';
+  });
 
   const { language } = useLanguage();
   const [intermissionLanguage, setIntermissionLanguage] = useState(language);
-  const [randomSouvenir, setRandomSouvenir] = useState(null);
 
-  const handleBack = () => {
-    if (window.history.length > 2) {
-      navigate(-1);
-    } else {
-      navigate('/index');
-    }
-  };
+  const randomSouvenir = useMemo(() => {
+    const picked = souvenirs[Math.floor(Math.random() * souvenirs.length)];
+    const rotate = Math.random() * 40 - 20;
+    return {
+      ...picked,
+      initialAnimation: {
+        initial: { opacity: 0, scale: 0.8, rotate, x: 20 },
+        animate: { opacity: 1, scale: 1, x: 0 },
+        transition: { delay: 1, duration: 0.8 }
+      }
+    };
+  }, [id]);
 
   useEffect(() => {
     setIntermissionLanguage(language);
@@ -75,19 +93,25 @@ function IntermissionView() {
   }, [ticketType]);
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem('visitor_ip_label')) return;
+    } catch {}
+    let cancelled = false;
     async function fetchIp() {
       try {
         const res = await fetch('https://api.ipify.org?format=json');
         const data = await res.json();
-        setPassenger(`IP: ${data.ip}`);
+        const label = `IP: ${data.ip}`;
+        try { sessionStorage.setItem('visitor_ip_label', label); } catch {}
+        if (!cancelled) setPassenger(label);
       } catch (err) {
-        setPassenger('UNKNOWN TRAVELER');
+        if (!cancelled) setPassenger('UNKNOWN TRAVELER');
       }
     }
 
     fetchIp();
-    setRandomSouvenir({ ...souvenirs[Math.floor(Math.random() * souvenirs.length)], rotate: Math.random() * 40 - 20 });
-  }, [id]);
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <PageWrapper 
@@ -176,7 +200,7 @@ function IntermissionView() {
             transition={{ duration: 1, delay: 0.6 }}
             className="intermission-polaroid"
           >
-            <IntermissionPolaroid src={intermission.image} alt={intermission.title} credit={intermission.imageCredit} containerStyle={{ margin: 0, boxShadow: '0 20px 40px rgba(0,0,0,0.3)', position: 'relative', zIndex: 1 }} />
+            <IntermissionPolaroid src={intermission.image} alt={intermission.title} credit={intermission.imageCredit} containerStyle={POLAROID_CONTAINER_STYLE} />
             
             {/* Metallic Paperclip (Clipping to the ticket on the left) */}
             <svg 
@@ -202,18 +226,8 @@ function IntermissionView() {
                 title={language === 'EN' ? randomSouvenir.titleEn : randomSouvenir.titleEs}
                 description={language === 'EN' ? randomSouvenir.descEn : randomSouvenir.descEs}
                 draggable={false}
-                initialAnimation={{
-                  initial: { opacity: 0, scale: 0.8, rotate: randomSouvenir.rotate, x: 20 },
-                  animate: { opacity: 1, scale: 1, x: 0 },
-                  transition: { delay: 1, duration: 0.8 }
-                }}
-                style={{
-                  position: 'absolute',
-                  bottom: '-40px',
-                  right: '-60px',
-                  width: '140px',
-                  zIndex: 20
-                }}
+                initialAnimation={randomSouvenir.initialAnimation}
+                style={SOUVENIR_STYLE}
               />
             )}
           </motion.div>

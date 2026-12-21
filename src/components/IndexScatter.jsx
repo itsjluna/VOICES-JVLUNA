@@ -230,13 +230,18 @@ export const IndexScatter = React.memo(() => {
 
 const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
   const [revealed, setRevealed] = useState(false);
+  const rectRef = React.useRef(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const rotateX = useTransform(y, [-100, 100], [20, -20]);
   const rotateY = useTransform(x, [-100, 100], [-20, 20]);
+
+  const handleMouseEnter = (event) => {
+    rectRef.current = event.currentTarget.getBoundingClientRect();
+  };
   
   const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = rectRef.current || event.currentTarget.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
     const mouseY = event.clientY - rect.top;
     const centerX = rect.width / 2;
@@ -246,6 +251,7 @@ const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
   };
 
   const handleMouseLeave = () => {
+    rectRef.current = null;
     x.set(0);
     y.set(0);
   };
@@ -254,6 +260,7 @@ const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
   return (
     <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.2 + Math.random() * 0.5 }}
       drag dragConstraints={{ left: -30, right: 30, top: -30, bottom: 30 }} dragElastic={0.4} whileDrag={{ scale: 1.1, zIndex: 100, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={() => setRevealed(!revealed)}
@@ -273,7 +280,7 @@ const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
       >
         <div style={{ width: '100%', height: '120px', backgroundColor: '#222', position: 'relative', overflow: 'hidden' }}>
           {image ? (
-            <img src={image} alt="poem polaroid" draggable="false" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={image} alt="poem polaroid" loading="lazy" decoding="async" draggable="false" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             revealed && index === 0 && (
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: '#fff', color: '#111', padding: '10px', boxSizing: 'border-box', fontSize: '0.65rem', fontStyle: 'italic', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>

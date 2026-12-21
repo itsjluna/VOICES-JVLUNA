@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 const Paperclip = ({ style }) => (
   <svg style={{ position: 'absolute', opacity: 0.2, zIndex: 0, ...style }} width="40" height="100" viewBox="0 0 40 100" fill="none" stroke="#9ca3af" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -62,28 +62,23 @@ const WashiTape = ({ style, color }) => (
   </svg>
 );
 
-const Marginalia = () => {
-  const [elements, setElements] = useState([]);
+const MARGINALIA_COMPONENTS = [Paperclip, PressedLeaf, TornBookmark, Asterisk, CoffeeStain, DoodleSwirl, WashiTape];
+const PASTEL_COLORS = ['#fdfd96', '#ffb7b2', '#c1e1c1', '#b5ead7', '#e2f0cb', '#fbcfe8', '#bfdbfe'];
 
-  useEffect(() => {
-    // Generate 2-4 random marginalia elements on mount
+const Marginalia = () => {
+  const [elements] = useState(() => {
     const numElements = Math.floor(Math.random() * 3) + 2;
-    const components = [Paperclip, PressedLeaf, TornBookmark, Asterisk, CoffeeStain, DoodleSwirl, WashiTape];
-    const pastelColors = ['#fdfd96', '#ffb7b2', '#c1e1c1', '#b5ead7', '#e2f0cb', '#fbcfe8', '#bfdbfe'];
-    
-    const newElements = Array.from({ length: numElements }).map((_, i) => {
-      const Component = components[Math.floor(Math.random() * components.length)];
+    return Array.from({ length: numElements }).map((_, i) => {
+      const Component = MARGINALIA_COMPONENTS[Math.floor(Math.random() * MARGINALIA_COMPONENTS.length)];
       const style = {
         top: `${Math.random() * 80 + 10}%`,
         left: `${Math.random() * 80 + 10}%`,
         transform: `rotate(${Math.random() * 360}deg)`,
       };
-      const randomColor = pastelColors[Math.floor(Math.random() * pastelColors.length)];
+      const randomColor = PASTEL_COLORS[Math.floor(Math.random() * PASTEL_COLORS.length)];
       return <Component key={i} style={style} color={randomColor} />;
     });
-
-    setElements(newElements);
-  }, []);
+  });
 
   return (
     <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'hidden', borderRadius: 'inherit', zIndex: 0 }}>

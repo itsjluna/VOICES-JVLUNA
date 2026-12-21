@@ -199,7 +199,7 @@ function drawImageCover(ctx, img, x, y, w, h, radius = 4) {
   ctx.restore();
 }
 
-export default function DevCurvedScreen({
+function DevCurvedScreen({
   isLoading,
   language,
   typedCommand,
@@ -323,6 +323,7 @@ export default function DevCurvedScreen({
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
     img.onload = () => {
       if (cancelled) return;
       loadedImageRef.current = { url: imageUrl, img, status: 'ready' };
@@ -345,9 +346,10 @@ export default function DevCurvedScreen({
     const glCanvas = glCanvasRef.current;
     if (!glCanvas) return;
 
+    const glOpts = { alpha: false, antialias: false, depth: false, stencil: false };
     const gl =
-      glCanvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }) ||
-      glCanvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+      glCanvas.getContext('webgl2', glOpts) ||
+      glCanvas.getContext('webgl', glOpts);
     if (!gl) return;
 
     const program = createProgram(gl, VERTEX_SHADER_SRC, FRAGMENT_SHADER_SRC);
@@ -388,18 +390,47 @@ export default function DevCurvedScreen({
     const contentCanvas = document.createElement('canvas');
     contentCanvasRef.current = contentCanvas;
     const ctx = contentCanvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) {
+      gl.deleteTexture(contentTex);
+      gl.deleteBuffer(quadBuf);
+      gl.deleteProgram(program);
+      return;
+    }
 
     let disposed = false;
     let viewW = 1;
     let viewH = 1;
     let dpr = 1;
     let lastCursorBlink = true;
+    let sizeReady = false;
+    let hasDrawnFrame = false;
+    let cachedRgbKey = '';
+    let cachedRgb = [57, 255, 110];
+
+    const reducedMotionMQ =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    let prefersReduced = Boolean(reducedMotionMQ?.matches);
+    const onReducedMotionChange = (e) => {
+      prefersReduced = e.matches;
+      dirtyRef.current = true;
+    };
+    reducedMotionMQ?.addEventListener?.('change', onReducedMotionChange);
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      disposed = true;
+    };
+    glCanvas.addEventListener('webglcontextlost', onContextLost, false);
 
     const syncCanvasSize = () => {
       if (disposed) return false;
       const rect = glCanvas.getBoundingClientRect();
-      if (rect.width < 10 || rect.height < 10) return false;
+      if (rect.width < 10 || rect.height < 10) {
+        sizeReady = false;
+        return false;
+      }
 
       viewW = Math.round(rect.width);
       viewH = Math.round(rect.height);
@@ -420,6 +451,7 @@ export default function DevCurvedScreen({
         gl.viewport(0, 0, gl.drawingBufferWidth || pw, gl.drawingBufferHeight || ph);
         dirtyRef.current = true;
       }
+      sizeReady = true;
       return true;
     };
 
@@ -920,7 +952,7 @@ export default function DevCurvedScreen({
       ro = new ResizeObserver(syncCanvasSize);
       ro.observe(glCanvas);
     }
-    window.addEventListener('resize', syncCanvasSize);
+    window.addEventListener('resize', syncCanvasSize, { passive: true });
 
     let rafId = 0;
     const startTime = performance.now();
@@ -928,13 +960,14 @@ export default function DevCurvedScreen({
     const renderFrame = (now) => {
       if (disposed) return;
 
-      // Always verify canvas backing size matches live CSS layout (prevents zoomed-in first frame on desktop)
-      if (!syncCanvasSize()) {
-        rafId = requestAnimationFrame(renderFrame);
+      if (document.hidden) {
+        rafId = 0;
         return;
       }
-      if (gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0) {
-        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+
+      if (!sizeReady && !syncCanvasSize()) {
+        rafId = requestAnimationFrame(renderFrame);
+        return;
       }
 
       // Inertial touch momentum scrolling
@@ -956,7 +989,8 @@ export default function DevCurvedScreen({
         dirtyRef.current = true;
       }
 
-      if (dirtyRef.current) {
+      const wasDirty = dirtyRef.current;
+      if (wasDirty) {
         paintTerminalTexture(cursorOn);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, contentTex);
@@ -964,31 +998,51 @@ export default function DevCurvedScreen({
         dirtyRef.current = false;
       }
 
-      const p = propsRef.current;
-      const [r, g, b] = parseRgb(p?.termRgb);
-      const isMobile = viewW <= 960;
-      const strength = isMobile ? CONCAVE_STRENGTH_MOBILE : CONCAVE_STRENGTH_DESKTOP;
-      const prefersReduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isStaticTime = PERF_LITE || prefersReduced;
+      if (!isStaticTime || wasDirty || !hasDrawnFrame) {
+        const p = propsRef.current;
+        const rgbKey = p?.termRgb || '57, 255, 110';
+        if (rgbKey !== cachedRgbKey) {
+          cachedRgbKey = rgbKey;
+          cachedRgb = parseRgb(rgbKey);
+        }
+        const [r, g, b] = cachedRgb;
+        const isMobile = viewW <= 960;
+        const strength = isMobile ? CONCAVE_STRENGTH_MOBILE : CONCAVE_STRENGTH_DESKTOP;
 
-      gl.uniform2f(loc.uResolution, gl.drawingBufferWidth || glCanvas.width, gl.drawingBufferHeight || glCanvas.height);
-      gl.uniform1f(loc.uTime, PERF_LITE || prefersReduced ? 0.0 : (now - startTime) * 0.001);
-      gl.uniform1f(loc.uStrength, strength);
-      gl.uniform3f(loc.uTermColor, r / 255, g / 255, b / 255);
-      gl.uniform1f(loc.uNoiseAmt, PERF_LITE ? 0.03 : 0.055);
+        gl.uniform2f(loc.uResolution, gl.drawingBufferWidth || glCanvas.width, gl.drawingBufferHeight || glCanvas.height);
+        gl.uniform1f(loc.uTime, isStaticTime ? 0.0 : (now - startTime) * 0.001);
+        gl.uniform1f(loc.uStrength, strength);
+        gl.uniform3f(loc.uTermColor, r / 255, g / 255, b / 255);
+        gl.uniform1f(loc.uNoiseAmt, PERF_LITE ? 0.03 : 0.055);
 
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        hasDrawnFrame = true;
+      }
+
       rafId = requestAnimationFrame(renderFrame);
     };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && !disposed && !rafId) {
+        dirtyRef.current = true;
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     rafId = requestAnimationFrame(renderFrame);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      reducedMotionMQ?.removeEventListener?.('change', onReducedMotionChange);
+      glCanvas.removeEventListener('webglcontextlost', onContextLost, false);
       if (ro) ro.disconnect();
       window.removeEventListener('resize', syncCanvasSize);
+      contentCanvas.width = 0;
+      contentCanvas.height = 0;
       gl.deleteTexture(contentTex);
       gl.deleteBuffer(quadBuf);
       gl.deleteProgram(program);
@@ -1109,3 +1163,5 @@ export default function DevCurvedScreen({
     />
   );
 }
+
+export default React.memo(DevCurvedScreen);

@@ -44,6 +44,8 @@ const IntermissionSouvenir = React.memo(({ src, alt, title, description, initial
         <motion.img 
           src={src}
           alt={alt}
+          loading="lazy"
+          decoding="async"
           style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
         />
       </motion.div>
@@ -136,6 +138,7 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose }) =>
           src={src}
           alt={alt}
           className={className}
+          decoding="async"
           style={{
             maxWidth: '90vw',
             maxHeight: '75vh',

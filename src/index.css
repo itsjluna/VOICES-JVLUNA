@@ -774,7 +774,6 @@ button {
   mix-blend-mode: overlay;
 }
 
-\n
 /* Vent Polaroid Floating Logic */
 .vent-image {
   margin-bottom: 2rem;
@@ -883,7 +882,6 @@ button {
   border-radius: 12px;
   margin-bottom: 0.8rem;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-  will-change: transform;
 }
 
 :root.dark .admin-list-poem-item {
@@ -904,7 +902,6 @@ button {
   box-shadow: 0 4px 15px rgba(0,0,0,0.03);
   border-radius: 12px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-  will-change: transform;
 }
 
 :root.dark .admin-list-item {

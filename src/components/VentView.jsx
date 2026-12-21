@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api';
@@ -12,9 +12,10 @@ import PageWrapper from './PageWrapper';
 import BackButton from './BackButton';
 import { PERF_LITE } from '../perf';
 
+const STICKER_IMAGES = ['bee.png', 'cat.png', 'cat2.png', 'flower.png', 'flower2.png', 'flower3.png', 'flower4.png', 'jjk.png', 'pig.png', 'lightpole.png', 'swing.png', 'whale.png'];
+
 function VentView() {
   const { id } = useParams();
-  const navigate = useNavigate();
   
   const { data: vent } = useQuery({
     queryKey: ['vent', id],
@@ -27,28 +28,20 @@ function VentView() {
 
   const { language } = useLanguage();
   const [ventLanguage, setVentLanguage] = useState(language);
+  const [polaroidRotate] = useState(() => Math.random() * 8 - 4);
 
   // Sync ventLanguage with global language when global language changes
   useEffect(() => {
     setVentLanguage(language);
   }, [language]);
 
-  const handleBack = () => {
-    if (window.history.length > 2) {
-      navigate(-1);
-    } else {
-      navigate('/index');
-    }
-  };
-
   const isNotebook = vent?.theme !== 'postits';
 
   // STICKERS GENERATION
-  const stickerImages = ['bee.png', 'cat.png', 'cat2.png', 'flower.png', 'flower2.png', 'flower3.png', 'flower4.png', 'jjk.png', 'pig.png', 'lightpole.png', 'swing.png', 'whale.png'];
   const generatedStickers = useMemo(() => {
     const count = Math.floor(Math.random() * 4) + 3; // 3 to 6 stickers
     const items = [];
-    const available = [...stickerImages];
+    const available = [...STICKER_IMAGES];
     
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     
@@ -98,12 +91,15 @@ function VentView() {
       items.push({
         id: `sticker-${i}`,
         src: `/sticker/${img}`,
-        top: topPos,
-        bottom: bottomPos,
-        left: leftPos,
-        right: rightPos,
-        rotate: Math.random() * 60 - 30,
-        width: `${stickerWidth}px`
+        style: {
+          top: topPos,
+          bottom: bottomPos,
+          left: leftPos,
+          right: rightPos,
+          width: `${stickerWidth}px`,
+          transform: `rotate(${Math.random() * 60 - 30}deg)`,
+          zIndex: 20
+        }
       });
     }
     return items;
@@ -276,15 +272,7 @@ function VentView() {
           <Sticker
             key={sticker.id}
             src={sticker.src}
-            style={{
-              top: sticker.top,
-              bottom: sticker.bottom,
-              left: sticker.left,
-              right: sticker.right,
-              width: sticker.width,
-              transform: `rotate(${sticker.rotate}deg)`,
-              zIndex: 20
-            }}
+            style={sticker.style}
           />
         ))}
 
@@ -326,7 +314,7 @@ function VentView() {
         </div>
         
         {vent.image && (
-          <div className="vent-image" style={{ transform: `rotate(${Math.random() * 8 - 4}deg)` }}>
+          <div className="vent-image" style={{ transform: `rotate(${polaroidRotate}deg)` }}>
             <Polaroid src={vent.image} alt={vent.title} credit={vent.imageCredit} />
             {/* Tape */}
             {!isNotebook && <div style={{ position: 'absolute', top: '-15px', left: '50%', transform: 'translateX(-50%) rotate(-5deg)', width: '80px', height: '25px', backgroundColor: 'rgba(255,255,255,0.5)', border: '1px solid rgba(0,0,0,0.05)', backdropFilter: 'blur(2px)' }}></div>}
@@ -354,6 +342,6 @@ function VentView() {
   );
 }
 
-export default VentView;
+export default React.memo(VentView);
 
 

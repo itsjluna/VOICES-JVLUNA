@@ -1,18 +1,21 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { FaTimes, FaTrash, FaPen, FaDownload } from 'react-icons/fa';
 import './Sketchpad.css';
 
-export default function Sketchpad({ onClose }) {
+const SKETCH_COLORS = [
+  '#111111', '#ffffff', '#ef4444', '#f97316', '#eab308',
+  '#22c55e', '#3b82f6', '#a855f7', '#ec4899'
+];
+
+function Sketchpad({ onClose }) {
   const canvasRef = useRef(null);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const ctxRef = useRef(null);
+  const rectRef = useRef(null);
+  const isDrawingRef = useRef(false);
+  const lastPointRef = useRef(null);
   const [color, setColor] = useState('#111111');
   const [brushSize, setBrushSize] = useState(5);
-
-  const colors = [
-    '#111111', '#ffffff', '#ef4444', '#f97316', '#eab308', 
-    '#22c55e', '#3b82f6', '#a855f7', '#ec4899'
-  ];
 
   // Initialize canvas
   useEffect(() => {
@@ -22,37 +25,38 @@ export default function Sketchpad({ onClose }) {
     const ctx = canvas.getContext('2d');
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    
-    // Prevent scrolling when drawing on touch devices
-    const preventScroll = (e) => e.preventDefault();
-    canvas.addEventListener('touchstart', preventScroll, { passive: false });
-    canvas.addEventListener('touchmove', preventScroll, { passive: false });
-    
+    ctxRef.current = ctx;
+    rectRef.current = canvas.getBoundingClientRect();
+
+    let resizeTimer = null;
     const handleResize = () => {
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      ctx.putImageData(imgData, 0, 0);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const snapshot = document.createElement('canvas');
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        snapshot.getContext('2d').drawImage(canvas, 0, 0);
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx.drawImage(snapshot, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        rectRef.current = canvas.getBoundingClientRect();
+        snapshot.width = 0;
+        snapshot.height = 0;
+      }, 100);
     };
-    window.addEventListener('resize', handleResize);
-    
+    window.addEventListener('resize', handleResize, { passive: true });
+
     return () => {
-      canvas.removeEventListener('touchstart', preventScroll);
-      canvas.removeEventListener('touchmove', preventScroll);
+      if (resizeTimer) clearTimeout(resizeTimer);
       window.removeEventListener('resize', handleResize);
     };
   }, []);
 
   const getCoordinates = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect();
-    if (e.touches && e.touches.length > 0) {
-      return {
-        x: e.touches[0].clientX - rect.left,
-        y: e.touches[0].clientY - rect.top
-      };
-    }
+    const rect = rectRef.current || canvasRef.current.getBoundingClientRect();
     return {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top
@@ -60,38 +64,46 @@ export default function Sketchpad({ onClose }) {
   };
 
   const startDrawing = (e) => {
-    const { x, y } = getCoordinates(e.nativeEvent);
-    const ctx = canvasRef.current.getContext('2d');
+    if (!e.isPrimary) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    rectRef.current = canvasRef.current.getBoundingClientRect();
+    const pt = getCoordinates(e);
+    isDrawingRef.current = true;
+    lastPointRef.current = pt;
+
+    const ctx = ctxRef.current || canvasRef.current.getContext('2d');
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    setIsDrawing(true);
+    ctx.arc(pt.x, pt.y, brushSize / 2, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
   };
 
   const draw = (e) => {
-    if (!isDrawing) return;
-    const { x, y } = getCoordinates(e.nativeEvent);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.lineTo(x, y);
+    if (!isDrawingRef.current || !e.isPrimary) return;
+    const pt = getCoordinates(e);
+    const prev = lastPointRef.current || pt;
+    const ctx = ctxRef.current || canvasRef.current.getContext('2d');
+    ctx.beginPath();
+    ctx.moveTo(prev.x, prev.y);
+    ctx.lineTo(pt.x, pt.y);
     ctx.strokeStyle = color;
     ctx.lineWidth = brushSize;
     ctx.stroke();
+    lastPointRef.current = pt;
   };
 
   const stopDrawing = () => {
-    if (isDrawing) {
-      const ctx = canvasRef.current.getContext('2d');
-      ctx.closePath();
-      setIsDrawing(false);
-    }
+    isDrawingRef.current = false;
+    lastPointRef.current = null;
   };
 
-  const clearCanvas = () => {
+  const clearCanvas = useCallback(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
+    const ctx = ctxRef.current || canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-  };
+  }, []);
 
-  const downloadCanvas = () => {
+  const downloadCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     
     // Create a temporary canvas to draw a background
@@ -110,11 +122,13 @@ export default function Sketchpad({ onClose }) {
     
     // Export and download
     const dataUrl = tempCanvas.toDataURL('image/png');
+    tempCanvas.width = 0;
+    tempCanvas.height = 0;
     const link = document.createElement('a');
     link.download = `my-sketch-${Date.now()}.png`;
     link.href = dataUrl;
     link.click();
-  };
+  }, []);
 
   return (
     <motion.div 
@@ -129,16 +143,13 @@ export default function Sketchpad({ onClose }) {
         onPointerDown={startDrawing}
         onPointerMove={draw}
         onPointerUp={stopDrawing}
+        onPointerCancel={stopDrawing}
         onPointerOut={stopDrawing}
-        onTouchStart={startDrawing}
-        onTouchMove={draw}
-        onTouchEnd={stopDrawing}
-        onTouchCancel={stopDrawing}
       />
       
       <div className="sketchpad-toolbar">
         <div className="sketchpad-colors">
-          {colors.map(c => (
+          {SKETCH_COLORS.map(c => (
             <button
               key={c}
               className={`sketchpad-color-btn ${color === c ? 'active' : ''}`}
@@ -156,7 +167,7 @@ export default function Sketchpad({ onClose }) {
             min="1" 
             max="50" 
             value={brushSize} 
-            onChange={(e) => setBrushSize(parseInt(e.target.value))} 
+            onChange={(e) => setBrushSize(parseInt(e.target.value, 10))} 
           />
         </div>
 
@@ -176,5 +187,7 @@ export default function Sketchpad({ onClose }) {
     </motion.div>
   );
 }
+
+export default React.memo(Sketchpad);
 
 

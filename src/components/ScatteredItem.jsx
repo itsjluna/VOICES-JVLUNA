@@ -1,7 +1,8 @@
-const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
+
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 
 const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimation, style, className, draggable = true }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -28,7 +29,6 @@ const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimati
 
   // Enhance the initial opacity animation to wait for image load
   const animatedOpacity = initialAnimation.animate?.opacity;
-  const initialOpacity = initialAnimation.initial?.opacity;
   const combinedAnimate = { 
     ...initialAnimation.animate, 
     opacity: imgLoaded ? (animatedOpacity !== undefined ? animatedOpacity : 1) : 0 
@@ -54,13 +54,15 @@ const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimati
         dragElastic={draggable ? 0.2 : undefined}
         whileDrag={draggable ? { scale: 1.1, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' } : undefined}
         onClick={handleOpen}
-        whileHover={isHoverSupported ? { scale: 1.05, filter: 'brightness(1.1)'  } : undefined} whileTap={{ scale: 0.95 }}
+        whileHover={isHoverSupported ? { scale: 1.05, filter: 'brightness(1.1)' } : undefined} whileTap={{ scale: 0.95 }}
         className={className}
       >
         <motion.img 
           layoutId={layoutId}
           src={src}
           alt={alt}
+          loading="lazy"
+          decoding="async"
           onLoad={() => setImgLoaded(true)}
           transition={{ layout: { type: "spring", stiffness: 1200, damping: 30 } }}
           style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
@@ -93,8 +95,6 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose, layo
   
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
-  
-
 
   const handleMouseMove = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -157,6 +157,7 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose, layo
             src={src}
             alt={alt}
             className={className}
+            decoding="async"
             style={{
               maxWidth: '90vw',
               maxHeight: '75vh',
@@ -192,6 +193,3 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose, layo
 };
 
 export default ScatteredItem;
-
-
-

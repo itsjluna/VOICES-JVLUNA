@@ -1,16 +1,31 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { FaPlay, FaPause, FaStepBackward, FaStepForward } from 'react-icons/fa';
 
 const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const rectRef = useRef(null);
   
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
+
+  const waveBars = useMemo(
+    () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        key: `wave-${i}`,
+        heights: ['3px', `${10 + Math.random() * 10}px`, '6px', `${12 + Math.random() * 8}px`, '3px'],
+        duration: 0.5 + (i % 3) * 0.1
+      })),
+    []
+  );
+
+  const handleMouseEnter = (event) => {
+    rectRef.current = event.currentTarget.getBoundingClientRect();
+  };
   
   const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = rectRef.current || event.currentTarget.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
     const mouseY = event.clientY - rect.top;
     const centerX = rect.width / 2;
@@ -20,6 +35,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
   };
 
   const handleMouseLeave = () => {
+    rectRef.current = null;
     x.set(0);
     y.set(0);
   };
@@ -64,6 +80,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.3 } }}
       onClick={onClose}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -104,6 +121,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
             key={i}
             src="/media/cassette.png" 
             alt="" 
+            decoding="async"
             style={{ 
               position: 'absolute', 
               top: 0, 
@@ -119,6 +137,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
         <img 
           src="/media/cassette.png" 
           alt="Cassette Tape" 
+          decoding="async"
           style={{ width: '100%', display: 'block', position: 'relative', zIndex: 1, transform: 'translateZ(0px)' }} 
         />
         <div style={{
@@ -175,12 +194,12 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
             <div style={{ display: 'flex', gap: '3px', height: '16px', alignItems: 'flex-end' }}>
-              {[...Array(8)].map((_, i) => (
+              {waveBars.map((bar) => (
                 <motion.div
-                  key={`wave-${i}`}
+                  key={bar.key}
                   className="music-accent-element"
-                  animate={isPlaying ? { height: ['3px', `${10 + Math.random()*10}px`, '6px', `${12 + Math.random()*8}px`, '3px'] } : { height: '3px' }}
-                  transition={isPlaying ? { repeat: Infinity, duration: 0.5 + (i%3) * 0.1, ease: 'linear' } : {}}
+                  animate={isPlaying ? { height: bar.heights } : { height: '3px' }}
+                  transition={isPlaying ? { repeat: Infinity, duration: bar.duration, ease: 'linear' } : {}}
                   style={{ width: '3px', background: animColor || '#fff', borderRadius: '2px' }}
                 />
               ))}
@@ -192,7 +211,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
           onClick={handleSeek}
           style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.2)', borderRadius: '3px', cursor: 'pointer', position: 'relative', overflow: 'hidden', margin: '0.5rem 0' }}
         >
-          <div className="music-accent-element" style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${progress}%`, background: animColor || '#fff', borderRadius: '3px', transition: 'width 0.1s linear' }} />
+          <div className="music-accent-element" style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: '100%', transformOrigin: 'left center', transform: `scaleX(${Math.max(0, Math.min(1, (progress || 0) / 100))})`, background: animColor || '#fff', borderRadius: '3px', transition: 'transform 0.1s linear' }} />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
@@ -248,6 +267,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
         <audio 
           ref={audioRef}
           src={track.audioUrl} 
+          preload="metadata"
           onTimeUpdate={handleTimeUpdate}
           onEnded={() => setIsPlaying(false)}
         />

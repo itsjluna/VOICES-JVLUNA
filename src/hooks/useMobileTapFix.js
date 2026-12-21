@@ -13,10 +13,19 @@ export function useMobileTapFix() {
     if (!isTouch) return;
 
     let pending = null;
+    let timerId = null;
+
+    const clearPendingTimer = () => {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
 
     const onDown = (e) => {
       // Only care about primary touch (prevents multi-touch weirdness)
       if (!e.isPrimary) return;
+      clearPendingTimer();
       pending = { 
         t0: e.timeStamp, 
         y: e.clientY, 
@@ -43,7 +52,9 @@ export function useMobileTapFix() {
       
       // Give the browser 150ms to fire the native click event.
       // If it doesn't, we intervene and force it.
-      setTimeout(() => {
+      clearPendingTimer();
+      timerId = setTimeout(() => {
+        timerId = null;
         if (!p.clicked && target && document.contains(target)) {
           try {
             target.click();
@@ -59,6 +70,7 @@ export function useMobileTapFix() {
       if (pending) {
         pending.clicked = true;
       }
+      clearPendingTimer();
     };
 
     // Use passive event listeners for performance
@@ -69,6 +81,7 @@ export function useMobileTapFix() {
     window.addEventListener('click', onClick, { capture: true });
 
     return () => {
+      clearPendingTimer();
       window.removeEventListener('pointerdown', onDown, { capture: true });
       window.removeEventListener('pointermove', onMove, { capture: true });
       window.removeEventListener('pointerup', onUp, { capture: true });

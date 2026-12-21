@@ -1,31 +1,16 @@
-const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import CassetteModal from './CassetteModal';
 
-const CassetteItem = ({ track, animColor }) => {
-  const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+const CassetteModal = React.lazy(() => import('./CassetteModal'));
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+
+const CassetteItem = React.memo(({ track, animColor }) => {
   const [isOpen, setIsOpen] = useState(false);
   const layoutIdId = `cassette-${track._id}`;
   
   return (
     <>
-      <style>{`
-        .cassette-label-text {
-          font-size: 1.1rem;
-        }
-        @media (min-width: 600px) {
-          .cassette-label-text { font-size: 0.8rem; }
-        }
-        @media (min-width: 960px) {
-          .cassette-label-text { font-size: 0.7rem; }
-        }
-        @media (min-width: 1280px) {
-          .cassette-label-text { font-size: 0.65rem; }
-        }
-      `}</style>
-
       <motion.div
         layoutId={layoutIdId}
         onClick={() => setIsOpen(true)}
@@ -39,7 +24,7 @@ const CassetteItem = ({ track, animColor }) => {
           filter: 'drop-shadow(0 10px 15px rgba(0,0,0,0.3))'
         }}
       >
-        <img src="/media/cassette.png" alt="Cassette Tape" style={{ width: '100%', display: 'block' }} draggable="false" />
+        <img src="/media/cassette.png" alt="Cassette Tape" loading="lazy" decoding="async" style={{ width: '100%', display: 'block' }} draggable="false" />
         <div style={{
           position: 'absolute',
           top: '16.5%',
@@ -64,22 +49,20 @@ const CassetteItem = ({ track, animColor }) => {
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {isOpen && (
-            <CassetteModal 
-              layoutIdId={layoutIdId}
-              track={track}
-              animColor={animColor}
-              onClose={() => setIsOpen(false)}
-            />
+            <Suspense fallback={null}>
+              <CassetteModal 
+                layoutIdId={layoutIdId}
+                track={track}
+                animColor={animColor}
+                onClose={() => setIsOpen(false)}
+              />
+            </Suspense>
           )}
         </AnimatePresence>,
         document.body
       )}
     </>
   );
-};
+});
 
 export default CassetteItem;
-
-
-
-

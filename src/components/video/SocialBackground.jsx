@@ -13,7 +13,7 @@ const GEN_Z_ITEMS = [
   "🥀", "🫠", "👄", "🙏", "💁‍♀️"
 ];
 
-function FloatingItem({ item, isImage, delay, duration, startX, startY, endX, endY, scale, isBlueBubble }) {
+const FloatingItem = React.memo(function FloatingItem({ item, isImage, delay, duration, startX, startY, endX, endY, scale, isBlueBubble, rotateKeys }) {
   return (
     <motion.div
       initial={{ x: startX, y: startY, opacity: 0, scale }}
@@ -21,7 +21,7 @@ function FloatingItem({ item, isImage, delay, duration, startX, startY, endX, en
         x: endX, 
         y: endY, 
         opacity: [0, isImage ? 0.6 : 0.8, isImage ? 0.6 : 0.8, 0],
-        rotate: [0, Math.random() * 20 - 10, Math.random() * -20 + 10, 0]
+        rotate: rotateKeys
       }}
       transition={{ 
         duration, 
@@ -44,6 +44,8 @@ function FloatingItem({ item, isImage, delay, duration, startX, startY, endX, en
         <img 
           src={item} 
           alt="meme" 
+          loading="lazy"
+          decoding="async"
           style={{ width: '150px', height: 'auto', borderRadius: '10px', filter: 'grayscale(30%)' }} 
         />
       ) : item.length <= 2 ? (
@@ -69,7 +71,7 @@ function FloatingItem({ item, isImage, delay, duration, startX, startY, endX, en
       )}
     </motion.div>
   );
-}
+});
 
 function SocialBackground() {
   const floatingItems = useMemo(() => {
@@ -98,8 +100,9 @@ function SocialBackground() {
       
       const duration = 15 + Math.random() * 20; // 15-35s
       const delay = Math.random() * 15; // 0-15s start delay
+      const rotateKeys = [0, Math.random() * 20 - 10, Math.random() * -20 + 10, 0];
       
-      return { id: i, item, isImage: isMeme, startX, startY, endX, endY, duration, delay, scale, isBlueBubble };
+      return { id: i, item, isImage: isMeme, startX, startY, endX, endY, duration, delay, scale, isBlueBubble, rotateKeys };
     });
   }, []);
 
@@ -128,5 +131,5 @@ function SocialBackground() {
   );
 }
 
-export default SocialBackground;
+export default React.memo(SocialBackground);
 

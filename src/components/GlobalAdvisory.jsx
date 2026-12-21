@@ -1,26 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLanguage } from '../contexts/LanguageContext';
 
 export default function GlobalAdvisory({ children }) {
-  const { language } = useLanguage();
-  const [isAccepted, setIsAccepted] = useState(true);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    const accepted = localStorage.getItem('advisory_accepted');
-    if (!accepted) {
-      setIsAccepted(false);
+  const [isAccepted, setIsAccepted] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem('advisory_accepted'));
+    } catch {
+      return false;
     }
-    setIsMounted(true);
-  }, []);
+  });
 
-  const handleAccept = () => {
-    localStorage.setItem('advisory_accepted', 'true');
+  const handleAccept = useCallback(() => {
+    try {
+      localStorage.setItem('advisory_accepted', 'true');
+    } catch {}
     setIsAccepted(true);
-  };
-
-  if (!isMounted) return null;
+  }, []);
 
   return (
     <>

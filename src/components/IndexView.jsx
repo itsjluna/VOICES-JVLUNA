@@ -1,14 +1,18 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaBookOpen, FaTicketAlt, FaSun, FaMoon, FaStickyNote, FaCloud, FaCloudRain, FaSnowflake, FaEye, FaEyeSlash, FaFilter, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import api from '../api';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IndexScatter } from './IndexScatter';
 import { PERF_LITE } from '../perf';
 
 import { useLanguage } from '../contexts/LanguageContext';
 import PageWrapper from './PageWrapper';
+
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+const WEATHER_CACHE_KEY = 'local_weather_cache_v1';
+const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -25,26 +29,42 @@ const itemVariants = {
 
 function IndexView() {
 
-  const [searchTerm, setSearchTerm] = useState('');
   const [activeTheme, setActiveTheme] = useState('all');
   const [activeTab, setActiveTab] = useState('poetry');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [localWeather, setLocalWeather] = useState('loading');
+  const [localWeather, setLocalWeather] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(WEATHER_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Date.now() - parsed.ts < WEATHER_CACHE_TTL_MS && parsed.weather) {
+          return parsed.weather;
+        }
+      }
+    } catch {}
+    return 'loading';
+  });
   const [showSky, setShowSky] = useState(true);
   const [showQuote, setShowQuote] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
   const [isExtraSmall, setIsExtraSmall] = useState(window.innerWidth < 325);
   const { language } = useLanguage();
-  const navigate = useNavigate();
-  const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+  const queryClient = useQueryClient();
 
   useEffect(() => {
+    let timer = null;
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 600);
-      setIsExtraSmall(window.innerWidth < 325);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setIsMobile(window.innerWidth < 600);
+        setIsExtraSmall(window.innerWidth < 325);
+      }, 120);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
   useEffect(() => {
@@ -94,7 +114,8 @@ function IndexView() {
   });
 
   useEffect(() => {
-
+    if (localWeather !== 'loading') return;
+    let cancelled = false;
     async function fetchWeather() {
       try {
         const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
@@ -106,16 +127,22 @@ function IndexView() {
         const weatherData = await weatherRes.json();
         const code = weatherData.current_weather.weathercode;
         
-        if ([1, 2, 3, 45, 48].includes(code)) setLocalWeather('cloudy');
-        else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) setLocalWeather('rain');
-        else if ([71, 73, 75, 77, 85, 86].includes(code)) setLocalWeather('snow');
-        else setLocalWeather('clear');
+        let nextWeather = 'clear';
+        if ([1, 2, 3, 45, 48].includes(code)) nextWeather = 'cloudy';
+        else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) nextWeather = 'rain';
+        else if ([71, 73, 75, 77, 85, 86].includes(code)) nextWeather = 'snow';
+
+        try {
+          sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), weather: nextWeather }));
+        } catch {}
+        if (!cancelled) setLocalWeather(nextWeather);
       } catch (err) {
         console.error('Error fetching weather:', err);
       }
     }
     fetchWeather();
-  }, []);
+    return () => { cancelled = true; };
+  }, [localWeather]);
 
   const stars = useMemo(() => [...Array(40)].map((_, i) => ({
     cx: Math.random() * 100,
@@ -158,7 +185,7 @@ function IndexView() {
     };
   }), []);
 
-  const renderWeatherEffects = () => {
+  const weatherEffects = useMemo(() => {
     if (localWeather === 'loading' || PERF_LITE) return null;
 
     const elements = [];
@@ -201,17 +228,46 @@ function IndexView() {
     }
 
     if (localWeather === 'snow') {
-      elements.push(snow.map((s, i) => (
-        <circle key={`snow-${i}`} cx={`${s.cx}%`} cy="-10%" r={s.r} fill="#fff" opacity={s.opacity} filter="drop-shadow(0 0 2px rgba(255,255,255,0.8))">
-          <animate attributeName="cy" from="-10%" to="110%" dur={`${s.dur}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
-          <animate attributeName="cx" values={`${s.cx}%; ${s.cx + s.sway}%; ${s.cx - s.sway/2}%; ${s.cx}%`} dur={`${s.dur * 0.65}s`} begin={`-${s.delay}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.333; 0.666; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
-          <animate attributeName="opacity" values={`${s.opacity}; ${s.opacity * 0.3}; ${s.opacity}`} dur={`${s.dur * 0.5}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
-        </circle>
-      )));
+      elements.push(
+        <g key="snow-group" filter="drop-shadow(0 0 2px rgba(255,255,255,0.8))">
+          {snow.map((s, i) => (
+            <circle key={`snow-${i}`} cx={`${s.cx}%`} cy="-10%" r={s.r} fill="#fff" opacity={s.opacity}>
+              <animate attributeName="cy" from="-10%" to="110%" dur={`${s.dur}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
+              <animate attributeName="cx" values={`${s.cx}%; ${s.cx + s.sway}%; ${s.cx - s.sway/2}%; ${s.cx}%`} dur={`${s.dur * 0.65}s`} begin={`-${s.delay}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.333; 0.666; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
+              <animate attributeName="opacity" values={`${s.opacity}; ${s.opacity * 0.3}; ${s.opacity}`} dur={`${s.dur * 0.5}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+        </g>
+      );
     }
     
     return elements;
-  };
+  }, [localWeather, isDaytime, isDawn, isSunset, stars, clouds, rain, snow]);
+
+  const tabChapters = useMemo(
+    () => chapters.filter(c => (activeTab === 'poetry' ? !c.isVent : c.isVent)),
+    [chapters, activeTab]
+  );
+
+  const filteredChapters = useMemo(() => {
+    if (activeTab === 'vents' || activeTheme === 'all') return tabChapters;
+    if (activeTheme === 'intermissions') return tabChapters.filter(c => c.isIntermission);
+    return tabChapters.filter(c => c.theme === activeTheme && !c.isIntermission);
+  }, [tabChapters, activeTab, activeTheme]);
+
+  const prefetchChapter = useCallback((chapterId) => {
+    if (!isHoverSupported) return;
+    queryClient.prefetchQuery({
+      queryKey: ['chapter', chapterId],
+      queryFn: async () => {
+        const [chapRes, poemRes] = await Promise.all([
+          api.get(`/chapters/${chapterId}`),
+          api.get(`/poems?chapterId=${chapterId}&lean=true`)
+        ]);
+        return { chapter: chapRes.data, poems: poemRes.data };
+      }
+    });
+  }, [queryClient]);
 
   return (
     <PageWrapper 
@@ -280,7 +336,7 @@ function IndexView() {
           transition={{ duration: 2, ease: "easeInOut" }}
           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
         >
-          {renderWeatherEffects()}
+          {weatherEffects}
         </motion.svg>
 
         <motion.div 
@@ -479,18 +535,10 @@ function IndexView() {
               </div>
             </div>
 
-            {activeTab === 'poetry' && chapters.filter(c => !c.isVent).length === 0 && <p style={{ textAlign: 'center', fontStyle: 'italic', opacity: 0.5 }}>{language === 'EN' ? 'The archives are empty...' : 'Los archivos están vacíos...'}</p>}
-            {activeTab === 'vents' && chapters.filter(c => c.isVent).length === 0 && <p style={{ textAlign: 'center', fontStyle: 'italic', opacity: 0.5 }}>{language === 'EN' ? 'There are no vents...' : 'No hay vents...'}</p>}
+            {activeTab === 'poetry' && tabChapters.length === 0 && <p style={{ textAlign: 'center', fontStyle: 'italic', opacity: 0.5 }}>{language === 'EN' ? 'The archives are empty...' : 'Los archivos están vacíos...'}</p>}
+            {activeTab === 'vents' && tabChapters.length === 0 && <p style={{ textAlign: 'center', fontStyle: 'italic', opacity: 0.5 }}>{language === 'EN' ? 'There are no vents...' : 'No hay vents...'}</p>}
             
-            {chapters
-              .filter(c => activeTab === 'poetry' ? !c.isVent : c.isVent)
-              .filter(c => {
-                if (activeTab === 'vents') return true; // Ignore theme filter for vents
-                if (activeTheme === 'all') return true;
-                if (activeTheme === 'intermissions') return c.isIntermission;
-                return c.theme === activeTheme && !c.isIntermission;
-              })
-              .map((chapter, index) => {
+            {filteredChapters.map((chapter, index) => {
               const isInt = chapter.isIntermission;
               const isVent = chapter.isVent;
               
@@ -538,8 +586,8 @@ function IndexView() {
                   <Link 
                     to={linkPath} 
                     onMouseEnter={() => {
-                      if (!isInt && !isVent && window.matchMedia('(hover: hover)').matches) {
-                        api.get(`/poems?chapterId=${chapter._id}&lean=true`);
+                      if (!isInt && !isVent) {
+                        prefetchChapter(chapter._id);
                       }
                     }}
                     style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}

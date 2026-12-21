@@ -47,22 +47,34 @@ async function uploadToSupabase(base64Str, filename) {
   return publicUrlData.publicUrl;
 }
 
-let isConnected = false;
+let connectPromise = null;
 const connectDB = async () => {
-  if (isConnected) return;
-  try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000
+  if (mongoose.connection.readyState === 1) return;
+  if (!connectPromise) {
+    connectPromise = mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 10
+    }).then(() => {
+      console.log('MongoDB connected');
+    }).catch((error) => {
+      connectPromise = null;
+      console.error('MongoDB connection error:', error);
+      throw error;
     });
-    isConnected = true;
-    console.log('MongoDB connected');
-  } catch (error) {
-    console.error('MongoDB connection error:', error);
-    throw error;
   }
+  return connectPromise;
 };
 
+const DB_FREE_PATHS = new Set([
+  '/api/login',
+  '/api/supabase-creds',
+  '/api/upload',
+  '/api/upload-token',
+  '/api/itunes/lookup'
+]);
+
 app.use(async (req, res, next) => {
+  if (DB_FREE_PATHS.has(req.path)) return next();
   try {
     await connectDB();
     next();
@@ -70,6 +82,19 @@ app.use(async (req, res, next) => {
     res.status(500).json({ error: 'Database connection failed: ' + err.message });
   }
 });
+
+function setPublicCache(req, res, maxAge = 30, sMaxAge = 120, swr = 600) {
+  if (req.headers.authorization) {
+    res.setHeader('Cache-Control', 'no-store');
+  } else {
+    res.setHeader('Vary', 'Authorization');
+    res.setHeader('Cache-Control', `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${swr}`);
+  }
+}
+
+const itunesCache = new Map();
+const ITUNES_CACHE_TTL_MS = 60 * 60 * 1000;
+const ITUNES_CACHE_MAX = 200;
 
 // Schemas
 const chapterSchema = new mongoose.Schema({
@@ -236,6 +261,7 @@ app.post('/api/upload-token', authMiddleware, async (req, res) => {
 
 app.get('/api/chapters', async (req, res) => {
   try {
+    setPublicCache(req, res);
     if (req.query.lean === 'true') {
       const chapters = await Chapter.find().select('-content -contentEn').lean().sort({ order: 1 }).allowDiskUse(true);
       const mapped = chapters.map(c => {
@@ -245,7 +271,7 @@ app.get('/api/chapters', async (req, res) => {
       });
       return res.json(mapped);
     }
-    const chapters = await Chapter.find().sort({ order: 1 }).allowDiskUse(true);
+    const chapters = await Chapter.find().lean().sort({ order: 1 }).allowDiskUse(true);
     res.json(chapters);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -254,7 +280,8 @@ app.get('/api/chapters', async (req, res) => {
 
 app.get('/api/chapters/:id', async (req, res) => {
   try {
-    const chapter = await Chapter.findById(req.params.id);
+    setPublicCache(req, res);
+    const chapter = await Chapter.findById(req.params.id).lean();
     res.json(chapter);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -313,6 +340,7 @@ app.delete('/api/chapters/:id', authMiddleware, async (req, res) => {
 
 app.get('/api/poems', async (req, res) => {
   try {
+    setPublicCache(req, res);
     const filter = req.query.chapterId ? { chapterId: req.query.chapterId } : {};
     if (req.query.lean === 'true') {
       const poems = await Poem.find(filter).select('-content -contentEn').lean().sort({ order: 1 }).allowDiskUse(true);
@@ -323,7 +351,7 @@ app.get('/api/poems', async (req, res) => {
       });
       return res.json(mapped);
     }
-    const poems = await Poem.find(filter).sort({ order: 1 }).allowDiskUse(true);
+    const poems = await Poem.find(filter).lean().sort({ order: 1 }).allowDiskUse(true);
     res.json(poems);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -332,7 +360,8 @@ app.get('/api/poems', async (req, res) => {
 
 app.get('/api/poems/:id', async (req, res) => {
   try {
-    const poem = await Poem.findById(req.params.id);
+    setPublicCache(req, res);
+    const poem = await Poem.findById(req.params.id).lean();
     res.json(poem);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -391,13 +420,14 @@ app.delete('/api/poems/:id', authMiddleware, async (req, res) => {
 // --- Tracks ---
 app.get('/api/tracks', async (req, res) => {
   try {
+    setPublicCache(req, res);
     let filter = {};
     if (req.query.category === 'djing') {
       filter = { category: 'djing' };
     } else if (req.query.category === 'production') {
       filter = { $or: [{ category: 'production' }, { category: { $exists: false } }] };
     }
-    const tracks = await Track.find(filter).sort({ order: 1 });
+    const tracks = await Track.find(filter).lean().sort({ order: 1 });
     res.json(tracks);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -448,7 +478,8 @@ app.delete('/api/tracks/:id', authMiddleware, async (req, res) => {
 // --- Videos ---
 app.get('/api/videos', async (req, res) => {
   try {
-    const videos = await Video.find().sort({ order: 1 });
+    setPublicCache(req, res);
+    const videos = await Video.find().lean().sort({ order: 1 });
     res.json(videos);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -499,7 +530,8 @@ app.delete('/api/videos/:id', authMiddleware, async (req, res) => {
 // --- Visuals ---
 app.get('/api/visuals', async (req, res) => {
   try {
-    const visuals = await Visual.find().sort({ order: 1 });
+    setPublicCache(req, res);
+    const visuals = await Visual.find().lean().sort({ order: 1 });
     res.json(visuals);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -558,7 +590,8 @@ app.delete('/api/visuals/:id', authMiddleware, async (req, res) => {
 // --- Dev Projects ---
 app.get('/api/dev-projects', async (req, res) => {
   try {
-    const devProjects = await DevProject.find().sort({ order: 1 });
+    setPublicCache(req, res);
+    const devProjects = await DevProject.find().lean().sort({ order: 1 });
     res.json(devProjects);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -617,7 +650,8 @@ app.delete('/api/dev-projects/:id', authMiddleware, async (req, res) => {
 // --- Games ---
 app.get('/api/games', async (req, res) => {
   try {
-    const games = await Game.find().sort({ order: 1 });
+    setPublicCache(req, res);
+    const games = await Game.find().lean().sort({ order: 1 });
     res.json(games);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -667,16 +701,19 @@ app.delete('/api/games/:id', authMiddleware, async (req, res) => {
 
 app.get('/api/images/random', async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'no-store');
     const count = parseInt(req.query.count) || 5;
-    const chapters = await Chapter.aggregate([
-      { $match: { image: { $exists: true, $ne: '' } } },
-      { $sample: { size: count } },
-      { $project: { image: 1 } }
-    ]);
-    const poems = await Poem.aggregate([
-      { $match: { image: { $exists: true, $ne: '' } } },
-      { $sample: { size: count } },
-      { $project: { image: 1 } }
+    const [chapters, poems] = await Promise.all([
+      Chapter.aggregate([
+        { $match: { image: { $exists: true, $ne: '' } } },
+        { $sample: { size: count } },
+        { $project: { image: 1 } }
+      ]),
+      Poem.aggregate([
+        { $match: { image: { $exists: true, $ne: '' } } },
+        { $sample: { size: count } },
+        { $project: { image: 1 } }
+      ])
     ]);
     const allImages = [...chapters.map(c => c.image), ...poems.map(p => p.image)];
     const shuffled = allImages.sort(() => 0.5 - Math.random()).slice(0, count);
@@ -690,10 +727,22 @@ app.get('/api/images/random', async (req, res) => {
 app.get('/api/itunes/lookup', async (req, res) => {
   try {
     const { id, entity, limit } = req.query;
-    let url = `https://itunes.apple.com/lookup?id=${id}&entity=${entity}`;
-    if (limit) url += `&limit=${limit}`;
+    const cacheKey = `${id}|${entity}|${limit || ''}`;
+    const now = Date.now();
+    const cached = itunesCache.get(cacheKey);
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+    if (cached && now - cached.ts < ITUNES_CACHE_TTL_MS) {
+      return res.json(cached.data);
+    }
+    let url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(id || '')}&entity=${encodeURIComponent(entity || '')}`;
+    if (limit) url += `&limit=${encodeURIComponent(limit)}`;
     const response = await fetch(url);
     const data = await response.json();
+    if (itunesCache.size >= ITUNES_CACHE_MAX) {
+      const oldestKey = itunesCache.keys().next().value;
+      itunesCache.delete(oldestKey);
+    }
+    itunesCache.set(cacheKey, { ts: now, data });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -720,7 +769,7 @@ app.get('/api/seo-bot', async (req, res) => {
   try {
     if (path.startsWith('/chapter/')) {
       const id = path.split('/')[2];
-      const chapter = await Chapter.findById(id);
+      const chapter = await Chapter.findById(id).lean();
       if (chapter) {
         ogTitle = `${chapter.titleEn || chapter.title} - PATHS`;
         ogDescription = chapter.contentEn || chapter.content || ogDescription;
@@ -728,7 +777,7 @@ app.get('/api/seo-bot', async (req, res) => {
       }
     } else if (path.startsWith('/poem/')) {
       const id = path.split('/')[2];
-      const poem = await Poem.findById(id);
+      const poem = await Poem.findById(id).lean();
       if (poem) {
         ogTitle = `${poem.titleEn || poem.title} - PATHS`;
         ogDescription = poem.contentEn || poem.content || ogDescription;
@@ -736,7 +785,7 @@ app.get('/api/seo-bot', async (req, res) => {
       }
     } else if (path.startsWith('/vent/')) {
       const id = path.split('/')[2];
-      const vent = await Chapter.findById(id);
+      const vent = await Chapter.findById(id).lean();
       if (vent) {
         ogTitle = `${vent.titleEn || vent.title} - PATHS`;
         ogDescription = vent.contentEn || vent.content || ogDescription;
@@ -810,6 +859,7 @@ app.get('/api/seo-bot', async (req, res) => {
 </html>`;
 
   res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.status(200).send(html);
 });
 

@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, useAnimation, useMotionValue, useTransform, AnimatePresence } from 'framer-motion';
-import { FiHeart, FiMessageCircle, FiPlay, FiBookmark, FiShare2, FiMaximize, FiMinimize, FiVolume2, FiVolumeX } from 'react-icons/fi';
+import { FiHeart, FiMessageCircle, FiPlay, FiShare2, FiMaximize, FiMinimize, FiVolume2, FiVolumeX } from 'react-icons/fi';
 
 const GEN_Z_SLANG = ["oe yara", "perú es clave", "qliao x dios", "bruh", "it's so peak", "bart summer", "barf simmons", "gyatt", "whimsymaxxing with this one", "we thundering our bolts", "we edgin to this in the big 2026", "vamos cerrando el papoi", "mega 🫦", "clock it", "es trans 👏", "vetealv", "top 10 videos", "vdd", "so true", "very demure very mindful", "sybau 😭", "NMMS SI", "Soy", "cigarros de papoi", "i'm from tucuman and this is my fav video"];
 const USERNAMES = ["user204", "alex_199", "sadgirl", "jvluna_fan", "the_real_one", "anon992", "vibes_only"];
@@ -25,6 +25,20 @@ function VideoCard({ video, isTop, onSwipe, index }) {
   const [isCommenting, setIsCommenting] = useState(false);
   const [liveComments, setLiveComments] = useState([]);
 
+  const timersRef = useRef([]);
+  const isFullscreenRef = useRef(false);
+  isFullscreenRef.current = isFullscreen;
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((t) => clearTimeout(t));
+      timersRef.current = [];
+      if (isFullscreenRef.current) {
+        window.dispatchEvent(new CustomEvent('video-fullscreen-change', { detail: false }));
+      }
+    };
+  }, []);
+
   const handleLike = (e) => {
     e.stopPropagation();
     if (isLiked) {
@@ -41,9 +55,10 @@ function VideoCard({ video, isTop, onSwipe, index }) {
         rotation: (Math.random() - 0.5) * 60
       }));
       setLikeParticles(prev => [...prev, ...newParticles]);
-      setTimeout(() => {
+      const tid = setTimeout(() => {
         setLikeParticles(prev => prev.filter(p => !newParticles.find(np => np.id === p.id)));
       }, 1000);
+      timersRef.current.push(tid);
     }
   };
 
@@ -51,7 +66,8 @@ function VideoCard({ video, isTop, onSwipe, index }) {
     e.stopPropagation();
     setCommentsCount(prev => prev + 1);
     setIsCommenting(true);
-    setTimeout(() => setIsCommenting(false), 300);
+    const tid = setTimeout(() => setIsCommenting(false), 300);
+    timersRef.current.push(tid);
     
     const newComment = {
       id: Date.now() + Math.random(),
@@ -64,6 +80,7 @@ function VideoCard({ video, isTop, onSwipe, index }) {
   useEffect(() => {
     if (!isTop || !isPlaying) return;
     const interval = setInterval(() => {
+      if (document.hidden) return;
       if (Math.random() > 0.5) {
         const newComment = {
           id: Date.now(),
@@ -89,7 +106,8 @@ function VideoCard({ video, isTop, onSwipe, index }) {
     const url = `${window.location.origin}/video`;
     navigator.clipboard.writeText(url).then(() => {
       setShowToast(true);
-      setTimeout(() => setShowToast(false), 2000);
+      const tid = setTimeout(() => setShowToast(false), 2000);
+      timersRef.current.push(tid);
     });
   };
 
@@ -120,14 +138,6 @@ function VideoCard({ video, isTop, onSwipe, index }) {
     }
   }, [isTop, isFullscreen]);
 
-  useEffect(() => {
-    return () => {
-      if (isFullscreen) {
-        window.dispatchEvent(new CustomEvent('video-fullscreen-change', { detail: false }));
-      }
-    };
-  }, [isFullscreen]);
-
   const toggleFullscreen = (e) => {
     e.stopPropagation();
     // Use purely CSS-based fullscreen to bypass strict mobile browser policies!
@@ -144,9 +154,9 @@ function VideoCard({ video, isTop, onSwipe, index }) {
     const isLeftSwipe = info.offset.x < -swipeThreshold || info.velocity.x < -velocityThreshold;
 
     if (isRightSwipe) {
-      controls.start({ x: 500, opacity: 0, transition: { duration: 0.3 } }).then(() => onSwipe('right'));
+      controls.start({ x: 500, opacity: 0, transition: { duration: 0.3 } }).then(() => onSwipe(video._id, 'right'));
     } else if (isLeftSwipe) {
-      controls.start({ x: -500, opacity: 0, transition: { duration: 0.3 } }).then(() => onSwipe('left'));
+      controls.start({ x: -500, opacity: 0, transition: { duration: 0.3 } }).then(() => onSwipe(video._id, 'left'));
     } else {
       controls.start({ x: 0, y: 0, transition: { type: 'spring', stiffness: 300, damping: 20 } });
     }
@@ -205,22 +215,32 @@ function VideoCard({ video, isTop, onSwipe, index }) {
         onClick={togglePlay}
       >
         {video.url.includes('youtube.com/embed') ? (
-          <iframe
-            src={video.url}
-            style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover', pointerEvents: 'none', border: 'none' }}
-            allow="autoplay; encrypted-media; fullscreen"
-            allowFullScreen
-            title="tutorial"
-          />
+          isTop ? (
+            <iframe
+              src={video.url}
+              loading="lazy"
+              style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover', pointerEvents: 'none', border: 'none' }}
+              allow="autoplay; encrypted-media; fullscreen"
+              allowFullScreen
+              title="tutorial"
+            />
+          ) : (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#000' }} />
+          )
         ) : (
-          <video
-            ref={videoRef}
-            src={video.url}
-            style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover' }}
-            loop
-            playsInline
-            muted={isMuted} // Muted to allow autoplay policies, toggleable
-          />
+          index <= 1 ? (
+            <video
+              ref={videoRef}
+              src={video.url}
+              preload={isTop ? 'auto' : 'metadata'}
+              style={{ width: '100%', height: '100%', objectFit: isFullscreen ? 'contain' : 'cover' }}
+              loop
+              playsInline
+              muted={isMuted} // Muted to allow autoplay policies, toggleable
+            />
+          ) : (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#000' }} />
+          )
         )}
         
         {/* Top Right Controls */}
@@ -473,5 +493,5 @@ function VideoCard({ video, isTop, onSwipe, index }) {
   );
 }
 
-export default VideoCard;
+export default React.memo(VideoCard);
 
