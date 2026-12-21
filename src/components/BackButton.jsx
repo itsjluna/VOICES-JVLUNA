@@ -25,5 +25,5 @@ const BackButton = ({ style, className }) => {
   );
 };
 
-export default BackButton;
+export default React.memo(BackButton);
 

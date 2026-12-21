@@ -1031,6 +1031,140 @@ button, a, input, select, textarea, [role="button"], .clickable { touch-action: 
   animation: sky-icon-spin 60s linear infinite;
 }
 
+/* --- Shared Gesture Tutorial Overlay (Video swipe & Visuals tap) --- */
+.gesture-tutorial-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.42);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  pointer-events: none;
+  color: #ffffff;
+  font-family: monospace;
+}
+
+.gesture-tutorial-hand {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.85rem;
+  will-change: transform;
+  transform-origin: center bottom;
+}
+
+.gesture-tutorial-hand.is-swipe {
+  animation: gestureSwipe 1.5s ease-in-out infinite;
+}
+
+.gesture-tutorial-hand.is-tap {
+  animation: gestureTap 1.35s ease-in-out infinite;
+}
+
+.gesture-tutorial-label {
+  margin: 0;
+  font-size: clamp(1rem, 2.5vw, 1.3rem);
+  font-weight: 700;
+  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes gestureSwipe {
+  0%, 100% { transform: translate3d(-20px, 0, 0); }
+  50% { transform: translate3d(20px, 0, 0); }
+}
+
+@keyframes gestureTap {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  45% { transform: translate3d(0, -10px, 0) scale(0.84); }
+  65% { transform: translate3d(0, 2px, 0) scale(1.04); }
+}
+
+/* --- GPU-composited SocialBackground & VideoCard Equalizer --- */
+.social-bg-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+}
+
+.social-bg-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 1rem;
+  font-weight: bold;
+  font-family: monospace;
+  color: var(--text-color);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: socialFloat var(--dur, 22s) linear var(--delay, 0s) infinite;
+}
+
+.social-bg-root.social-bg-paused .social-bg-item {
+  animation-play-state: paused !important;
+}
+
+@keyframes socialFloat {
+  0% {
+    transform: translate3d(var(--sx, 10vw), var(--sy, 105vh), 0) scale(var(--sc, 1)) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--op, 0.75);
+  }
+  50% {
+    transform: translate3d(var(--mx, 50vw), 45vh, 0) scale(var(--sc, 1)) rotate(var(--r1, 8deg));
+    opacity: var(--op, 0.75);
+  }
+  85% {
+    opacity: var(--op, 0.75);
+  }
+  100% {
+    transform: translate3d(var(--ex, 20vw), var(--ey, -25vh), 0) scale(var(--sc, 1)) rotate(var(--r2, -8deg));
+    opacity: 0;
+  }
+}
+
+.video-sound-bar {
+  width: 3px;
+  height: 14px;
+  background-color: #ffffff;
+  border-radius: 2px;
+  transform-origin: bottom center;
+  transform: scaleY(var(--idle, 0.3));
+  will-change: transform;
+}
+
+.video-sound-bar.is-active {
+  animation: videoSoundPulse var(--dur, 0.5s) ease-in-out infinite;
+}
+
+@keyframes videoSoundPulse {
+  0%, 100% { transform: scaleY(var(--lo, 0.25)); }
+  50% { transform: scaleY(var(--hi, 0.95)); }
+}
+
+.typewriter-cursor {
+  animation: typewriterBlink 0.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes typewriterBlink {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.8; }
+}
+
 /* --- Diagnostic "lite" mode (?perf=lite, see src/perf.js) ---
    Strips the expensive GPU/main-thread work so tap latency can be compared on-device. */
 html.perf-lite *,

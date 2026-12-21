@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 
 const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+const SCATTER_DRAG_CONSTRAINTS = { left: -100, right: 100, top: -100, bottom: 100 };
 
 const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimation, style, className, draggable = true }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -15,11 +16,8 @@ const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimati
   
   if (isOpen) hasOpened.current = true;
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return undefined;
+    document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
 
@@ -50,7 +48,7 @@ const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimati
         }}
         style={{ ...style, cursor: draggable ? 'grab' : 'pointer', x: dragX, y: dragY }}
         drag={draggable}
-        dragConstraints={draggable ? { left: -100, right: 100, top: -100, bottom: 100 } : undefined}
+        dragConstraints={draggable ? SCATTER_DRAG_CONSTRAINTS : undefined}
         dragElastic={draggable ? 0.2 : undefined}
         whileDrag={draggable ? { scale: 1.1, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' } : undefined}
         onClick={handleOpen}
@@ -92,15 +90,26 @@ const ScatteredItem = React.memo(({ src, alt, title, description, initialAnimati
 const ScatteredModal = ({ src, alt, title, description, className, onClose, layoutId }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const vpRef = useRef({
+    hw: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 1,
+    hh: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 1
+  });
+
+  useEffect(() => {
+    const onResize = () => {
+      vpRef.current = { hw: window.innerWidth * 0.5 || 1, hh: window.innerHeight * 0.5 || 1 };
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
 
   const handleMouseMove = (event) => {
-    const centerX = window.innerWidth * 0.5;
-    const centerY = window.innerHeight * 0.5;
-    x.set(((event.clientX - centerX) / centerX) * 100);
-    y.set(((event.clientY - centerY) / centerY) * 100);
+    const { hw, hh } = vpRef.current;
+    x.set(((event.clientX - hw) / hw) * 100);
+    y.set(((event.clientY - hh) / hh) * 100);
   };
 
   const handleMouseLeave = () => {

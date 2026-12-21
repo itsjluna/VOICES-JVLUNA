@@ -241,6 +241,7 @@ function DevCurvedScreen({
 }) {
   const glCanvasRef = useRef(null);
   const contentCanvasRef = useRef(null);
+  const canvasRectRef = useRef(null);
   const hitRegionsRef = useRef([]);
   const hoveredIdRef = useRef(null);
   const scrollYRef = useRef(0);
@@ -427,6 +428,7 @@ function DevCurvedScreen({
     let cursorState = { rect: [0, 0, 0, 0], alwaysOn: false, glow: 0, hasCursor: false };
     let sizeReady = false;
     let hasDrawnFrame = false;
+    let lastNoiseStep = -1;
     let cachedRgbKey = '';
     let cachedRgb = [57, 255, 110];
 
@@ -450,6 +452,7 @@ function DevCurvedScreen({
     const syncCanvasSize = () => {
       if (disposed) return false;
       const rect = glCanvas.getBoundingClientRect();
+      canvasRectRef.current = rect;
       if (rect.width < 10 || rect.height < 10) {
         sizeReady = false;
         return false;
@@ -1033,7 +1036,13 @@ function DevCurvedScreen({
       }
 
       const isStaticTime = PERF_LITE || prefersReduced;
-      if (!isStaticTime || wasDirty || cursorChanged || !hasDrawnFrame) {
+      const elapsedSec = (now - startTime) * 0.001;
+      // Fragment shader quantizes uTime via floor(uTime * 10.0), so idle frames only change at 10 Hz
+      const noiseStep = isStaticTime ? 0 : Math.floor(elapsedSec * 10.0);
+      const noiseChanged = !isStaticTime && noiseStep !== lastNoiseStep;
+
+      if (wasDirty || cursorChanged || !hasDrawnFrame || noiseChanged) {
+        lastNoiseStep = noiseStep;
         const p = propsRef.current;
         const rgbKey = p?.termRgb || '57, 255, 110';
         if (rgbKey !== cachedRgbKey) {
@@ -1045,7 +1054,7 @@ function DevCurvedScreen({
         const strength = isMobile ? CONCAVE_STRENGTH_MOBILE : CONCAVE_STRENGTH_DESKTOP;
 
         gl.uniform2f(loc.uResolution, gl.drawingBufferWidth || glCanvas.width, gl.drawingBufferHeight || glCanvas.height);
-        gl.uniform1f(loc.uTime, isStaticTime ? 0.0 : (now - startTime) * 0.001);
+        gl.uniform1f(loc.uTime, isStaticTime ? 0.0 : elapsedSec);
         gl.uniform1f(loc.uStrength, strength);
         gl.uniform3f(loc.uTermColor, r / 255, g / 255, b / 255);
         gl.uniform1f(loc.uNoiseAmt, PERF_LITE ? 0.03 : 0.055);
@@ -1096,7 +1105,7 @@ function DevCurvedScreen({
   const hitTestClientPoint = (clientX, clientY) => {
     const canvas = glCanvasRef.current;
     if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
+    const rect = canvasRectRef.current || canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
 
     const u = (clientX - rect.left) / rect.width;
@@ -1116,8 +1125,19 @@ function DevCurvedScreen({
     return null;
   };
 
+  const handlePointerEnter = () => {
+    const canvas = glCanvasRef.current;
+    if (canvas) {
+      canvasRectRef.current = canvas.getBoundingClientRect();
+    }
+  };
+
   // Pointer & wheel scrolling + pinpoint click/tap handling
   const handlePointerDown = (e) => {
+    const canvas = glCanvasRef.current;
+    if (canvas) {
+      canvasRectRef.current = canvas.getBoundingClientRect();
+    }
     if (!e.isPrimary) return;
     isPointerDownRef.current = true;
     dragMovedRef.current = false;
@@ -1195,6 +1215,7 @@ function DevCurvedScreen({
     <canvas
       ref={glCanvasRef}
       className="dev-curved-webgl-canvas"
+      onPointerEnter={handlePointerEnter}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

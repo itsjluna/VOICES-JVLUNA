@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
+
+const CD_DRAG_CONSTRAINTS = { left: -100, right: 100, top: -100, bottom: 100 };
 
 const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initialAnimation, style }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -13,11 +15,8 @@ const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initi
   if (isOpen) hasOpened.current = true;
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return undefined;
+    document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
 
@@ -44,7 +43,7 @@ const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initi
           y: dragY
         }}
         drag
-        dragConstraints={{ left: -100, right: 100, top: -100, bottom: 100 }}
+        dragConstraints={CD_DRAG_CONSTRAINTS}
         dragElastic={0.2}
         whileDrag={{ scale: 1.1, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
         onClick={handleOpen}
@@ -97,6 +96,23 @@ const CDJewelCase = React.memo(({ coverUrl, artist, albumName, previewUrl, initi
 const CDModal = ({ layoutIdId, coverUrl, artist, albumName, previewUrl, onClose }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const audioRef = useRef(null);
+  const vpRef = useRef({
+    hw: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 1,
+    hh: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 1
+  });
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    const onResize = () => {
+      vpRef.current = { hw: window.innerWidth * 0.5 || 1, hh: window.innerHeight * 0.5 || 1 };
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (audio) audio.pause();
+    };
+  }, []);
   
   // Perspective transforms based on mouse position
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
@@ -105,10 +121,9 @@ const CDModal = ({ layoutIdId, coverUrl, artist, albumName, previewUrl, onClose 
 
 
   const handleMouseMove = (event) => {
-    const centerX = window.innerWidth * 0.5;
-    const centerY = window.innerHeight * 0.5;
-    x.set(((event.clientX - centerX) / centerX) * 100);
-    y.set(((event.clientY - centerY) / centerY) * 100);
+    const { hw, hh } = vpRef.current;
+    x.set(((event.clientX - hw) / hw) * 100);
+    y.set(((event.clientY - hh) / hh) * 100);
   };
 
   const handleMouseLeave = () => {
@@ -180,7 +195,7 @@ const CDModal = ({ layoutIdId, coverUrl, artist, albumName, previewUrl, onClose 
         {previewUrl && <div style={{ fontSize: '0.8rem', marginTop: '0.5rem', opacity: 0.8 }}>Now Playing Preview... 🎵</div>}
       </motion.div>
       
-      {previewUrl && <audio src={previewUrl} autoPlay />}
+      {previewUrl && <audio ref={audioRef} src={previewUrl} autoPlay />}
     </motion.div>
   );
 };

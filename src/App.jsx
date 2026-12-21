@@ -4,6 +4,8 @@ import { AnimatePresence } from 'framer-motion';
 import DockNav from './components/DockNav';
 import FlashlightOverlay from './components/FlashlightOverlay';
 import GlobalAdvisory from './components/GlobalAdvisory';
+import { ViewTransitionProvider } from './contexts/ViewTransitionContext';
+import ViewTransitionOverlay from './components/transitions/ViewTransitionOverlay';
 
 import { useMobileTapFix } from './hooks/useMobileTapFix';
 
@@ -174,11 +176,14 @@ function App() {
         </React.Suspense>
       ) : (
         <GlobalAdvisory>
-          <FlashlightOverlay />
-          <DockNav />
-          <div className="container">
-            <AnimatedRoutes />
-          </div>
+          <ViewTransitionProvider>
+            <FlashlightOverlay />
+            <ViewTransitionOverlay />
+            <DockNav />
+            <div className="container">
+              <AnimatedRoutes />
+            </div>
+          </ViewTransitionProvider>
         </GlobalAdvisory>
       )}
     </Router>

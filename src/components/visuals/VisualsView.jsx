@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../../contexts/LanguageContext';
 import PageWrapper from '../PageWrapper';
 import BackButton from '../BackButton';
-import { FaTimes, FaPencilAlt, FaHandPointDown } from 'react-icons/fa';
+import GestureTutorial from '../GestureTutorial';
+import { FaTimes, FaPencilAlt } from 'react-icons/fa';
 import api from '../../api';
 import './VisualsView.css';
 
@@ -163,7 +164,7 @@ function VisualsView() {
       const br2 = Math.floor(40 + Math.random() * 20);
       const br3 = Math.floor(40 + Math.random() * 20);
       const br4 = Math.floor(40 + Math.random() * 20);
-      const size = (Math.random() * 100 + 100) * 1.45; // Expanded to match soft radial watercolor spread without GPU blur pass
+      const size = Math.random() * 100 + 100; // 100px to 200px
       return {
         id: i,
         left: `${Math.random() * 90 + 5}vw`,
@@ -269,20 +270,15 @@ function VisualsView() {
                             fetchPriority={isAboveFold ? 'high' : 'auto'}
                             decoding="async"
                           />
+                          <AnimatePresence>
+                            {showTapHint && isFirst && (
+                              <GestureTutorial
+                                mode="tap"
+                                label={language === 'EN' ? 'Tap to view details' : 'Toca para ver detalles'}
+                              />
+                            )}
+                          </AnimatePresence>
                         </div>
-                        <AnimatePresence>
-                          {showTapHint && isFirst && (
-                            <motion.div 
-                              className="tutorial-pointer"
-                              initial={{ opacity: 0, scale: 0.8, x: "-50%", y: "-50%" }}
-                              animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }}
-                              exit={{ opacity: 0, scale: 0.8, x: "-50%", y: "-50%" }}
-                            >
-                                <FaHandPointDown className="tap-hint-icon" />
-                              <p>{language === 'EN' ? 'Tap to view details' : 'Toca para ver detalles'}</p>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
                       </div>
                     </motion.div>
                   );

@@ -474,8 +474,34 @@
   }
 }
 
+/* GPU-composited CassetteModal audio visualizer bars (replaces layout-thrashing height loops) */
+.cassette-wave-bar {
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  transform-origin: bottom center;
+  transform: scaleY(0.15);
+  transition: transform 0.18s ease;
+  will-change: transform;
+}
+
+.cassette-wave-bar.is-playing {
+  animation: cassetteWaveBar var(--cw-dur, 0.55s) linear infinite;
+}
+
+@keyframes cassetteWaveBar {
+  0%, 100% { transform: scaleY(0.15); }
+  25% { transform: scaleY(var(--cw-s1, 0.72)); }
+  50% { transform: scaleY(0.30); }
+  75% { transform: scaleY(var(--cw-s2, 0.85)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vinyl-deck-card:hover .vinyl-disc {
     animation: none;
+  }
+  .cassette-wave-bar.is-playing {
+    animation: none;
+    transform: scaleY(0.5);
   }
 }

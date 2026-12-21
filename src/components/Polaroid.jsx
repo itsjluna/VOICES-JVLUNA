@@ -40,11 +40,8 @@ const Polaroid = React.memo(({ src, alt, credit, containerStyle = EMPTY_STYLE, w
   };
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return undefined;
+    document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
 
@@ -118,15 +115,26 @@ const Polaroid = React.memo(({ src, alt, credit, containerStyle = EMPTY_STYLE, w
 const PolaroidModal = ({ src, alt, credit, layoutIdId, onClose }) => {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const vpRef = useRef({
+    hw: typeof window !== 'undefined' ? window.innerWidth * 0.5 : 1,
+    hh: typeof window !== 'undefined' ? window.innerHeight * 0.5 : 1
+  });
+
+  useEffect(() => {
+    const onResize = () => {
+      vpRef.current = { hw: window.innerWidth * 0.5 || 1, hh: window.innerHeight * 0.5 || 1 };
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   
   const rotateX = useTransform(y, [-100, 100], [15, -15]);
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
   
   const handleMouseMove = (event) => {
-    const centerX = window.innerWidth * 0.5;
-    const centerY = window.innerHeight * 0.5;
-    x.set(((event.clientX - centerX) / centerX) * 100);
-    y.set(((event.clientY - centerY) / centerY) * 100);
+    const { hw, hh } = vpRef.current;
+    x.set(((event.clientX - hw) / hw) * 100);
+    y.set(((event.clientY - hh) / hh) * 100);
   };
 
   const handleMouseLeave = () => {

@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IndexScatter } from './IndexScatter';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useViewTransitionActions } from '../contexts/ViewTransitionContext';
 import PageWrapper from './PageWrapper';
 
+const WELCOME_SECTIONS = [
+  { id: 'index', path: '/index', labelEN: 'Letters', labelES: 'Letras', status: 'available' },
+  { id: 'visuals', path: '/visuals', labelEN: 'Visuals', labelES: 'Visuales', status: 'available' },
+  { id: 'video', path: '/video', labelEN: 'Videos', labelES: 'Videos', status: 'available' },
+  { id: 'gamedev', path: '/gamedev', labelEN: 'Games', labelES: 'Juegos', status: 'available' },
+  { id: 'dev', path: '/dev', labelEN: 'Dev', labelES: 'Dev', status: 'available' },
+  { id: 'music', path: '/music', labelEN: 'Music', labelES: 'Música', status: 'available' }
+];
+
 function WelcomeScreen() {
-  const navigate = useNavigate();
+  const { navigateWithTransition, prefetchRoute } = useViewTransitionActions();
   const { language } = useLanguage();
   const [showSections, setShowSections] = useState(false);
 
-  const sections = [
-    { id: 'index', path: '/index', labelEN: 'Letters', labelES: 'Letras', status: 'available' },
-    { id: 'visuals', path: '/visuals', labelEN: 'Visuals', labelES: 'Visuales', status: 'available' },
-    { id: 'video', path: '/video', labelEN: 'Videos', labelES: 'Videos', status: 'available' },
-    { id: 'gamedev', path: '/gamedev', labelEN: 'Games', labelES: 'Juegos', status: 'available' },
-    { id: 'dev', path: '/dev', labelEN: 'Dev', labelES: 'Dev', status: 'available' },
-    { id: 'music', path: '/music', labelEN: 'Music', labelES: 'Música', status: 'available' },
-  ];
+  const sections = WELCOME_SECTIONS;
 
   const renderStatusBadge = (status) => {
     if (status === 'available') {
@@ -107,7 +110,9 @@ function WelcomeScreen() {
                   animate={{ opacity: 1 }}
                   transition={{ delay: i * 0.1, duration: 0.3 }}
                   whileHover={{ backgroundColor: 'rgba(128,128,128,0.1)' }}
-                  onClick={() => navigate(sec.path)}
+                  onClick={() => navigateWithTransition(sec.path)}
+                  onMouseEnter={() => prefetchRoute(sec.path)}
+                  onFocus={() => prefetchRoute(sec.path)}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -149,6 +154,8 @@ function WelcomeScreen() {
         }}>
           <Link
             to="/about"
+            onMouseEnter={() => prefetchRoute('/about')}
+            onFocus={() => prefetchRoute('/about')}
             style={{
               fontSize: 'inherit',
               letterSpacing: 'inherit',

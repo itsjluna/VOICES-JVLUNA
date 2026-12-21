@@ -1,11 +1,14 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, useAnimation, useMotionValue, useTransform, AnimatePresence } from 'framer-motion';
 import { FiHeart, FiMessageCircle, FiPlay, FiShare2, FiMaximize, FiMinimize, FiVolume2, FiVolumeX } from 'react-icons/fi';
+import GestureTutorial from '../GestureTutorial';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const GEN_Z_SLANG = ["oe yara", "perú es clave", "qliao x dios", "bruh", "it's so peak", "bart summer", "barf simmons", "gyatt", "whimsymaxxing with this one", "we thundering our bolts", "we edgin to this in the big 2026", "vamos cerrando el papoi", "mega 🫦", "clock it", "es trans 👏", "vetealv", "top 10 videos", "vdd", "so true", "very demure very mindful", "sybau 😭", "NMMS SI", "Soy", "cigarros de papoi", "i'm from tucuman and this is my fav video"];
 const USERNAMES = ["user204", "alex_199", "sadgirl", "jvluna_fan", "the_real_one", "anon992", "vibes_only"];
 
 function VideoCard({ video, isTop, onSwipe, index }) {
+  const { language } = useLanguage();
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -335,30 +338,10 @@ function VideoCard({ video, isTop, onSwipe, index }) {
         }} />
 
         {video.isTutorial && (
-          <div style={{
-            position: 'absolute',
-            top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.4)',
-            zIndex: 100,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-            color: '#fff',
-            fontFamily: 'monospace'
-          }}>
-            <motion.div
-              animate={{ x: [-20, 20, -20] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ fontSize: '3rem', marginBottom: '1rem' }}
-            >
-              👆
-            </motion.div>
-            <h2 style={{ margin: 0, textShadow: '1px 1px 3px #000' }}>
-              Swipe to explore
-            </h2>
-          </div>
+          <GestureTutorial
+            mode="swipe"
+            label={language === 'EN' ? 'Swipe to explore' : 'Desliza para explorar'}
+          />
         )}
 
         {/* Mock social media UI overlay (Left: Info) */}
@@ -412,9 +395,9 @@ function VideoCard({ video, isTop, onSwipe, index }) {
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontFamily: 'monospace', marginTop: '5px' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '14px', flexShrink: 0 }}>
-              <motion.div animate={{ height: isPlaying && !isMuted ? [4, 12, 4] : 4 }} transition={{ repeat: Infinity, duration: 0.5 }} style={{ width: '3px', backgroundColor: '#fff', borderRadius: '2px' }} />
-              <motion.div animate={{ height: isPlaying && !isMuted ? [8, 4, 8] : 8 }} transition={{ repeat: Infinity, duration: 0.6 }} style={{ width: '3px', backgroundColor: '#fff', borderRadius: '2px' }} />
-              <motion.div animate={{ height: isPlaying && !isMuted ? [3, 14, 3] : 3 }} transition={{ repeat: Infinity, duration: 0.4 }} style={{ width: '3px', backgroundColor: '#fff', borderRadius: '2px' }} />
+              <div className={`video-sound-bar ${isPlaying && !isMuted ? 'is-active' : ''}`} style={{ '--idle': '0.28', '--lo': '0.28', '--hi': '0.88', '--dur': '0.5s' }} />
+              <div className={`video-sound-bar ${isPlaying && !isMuted ? 'is-active' : ''}`} style={{ '--idle': '0.55', '--lo': '0.28', '--hi': '0.62', '--dur': '0.6s' }} />
+              <div className={`video-sound-bar ${isPlaying && !isMuted ? 'is-active' : ''}`} style={{ '--idle': '0.22', '--lo': '0.22', '--hi': '1', '--dur': '0.42s' }} />
             </div>
             <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}>
               Original Sound - {video.author} ✨

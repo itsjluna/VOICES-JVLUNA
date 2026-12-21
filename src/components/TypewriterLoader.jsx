@@ -32,17 +32,15 @@ const TypewriterLoader = React.memo(({ text = "Opening journal..." }) => {
           opacity: 0.8
         }}>
           {displayedText}
-          <motion.span
-            animate={{ opacity: [0, 1, 0] }}
-            transition={{ repeat: Infinity, duration: 0.8 }}
+          <span
+            className="typewriter-cursor"
             style={{ 
               display: 'inline-block', 
               width: '10px', 
               height: '1.2rem', 
               background: 'var(--text-color)', 
               marginLeft: '4px', 
-              verticalAlign: 'bottom',
-              opacity: 0.6
+              verticalAlign: 'bottom'
             }}
           />
         </p>

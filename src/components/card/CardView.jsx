@@ -91,6 +91,7 @@ function CardView() {
       const res = await api.get('/about', { ignoreGlobalError: true });
       return res.data || {};
     },
+    enabled: !isLoading && !cardData?.avatarImage,
     retry: false
   });
 
@@ -144,9 +145,9 @@ function CardView() {
             <div className="card-avatar-ring">
               <div className="card-avatar-inner">
                 {card.avatarImage ? (
-                  <img src={card.avatarImage} alt={card.name} />
+                  <img src={card.avatarImage} alt={card.name} decoding="async" />
                 ) : (
-                  <img src="/hummingbird.webp" alt={`${card.name} emblem`} className="is-emblem" />
+                  <img src="/hummingbird.webp" alt={`${card.name} emblem`} decoding="async" className="is-emblem" />
                 )}
               </div>
             </div>

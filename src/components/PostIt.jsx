@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
 
+const POSTIT_DRAG_CONSTRAINTS = { left: -100, right: 100, top: -100, bottom: 100 };
+
 const PostIt = React.memo(({ quote, author, color, initialAnimation, style }) => {
   const [isOpen, setIsOpen] = useState(false);
   const layoutIdId = `postit-${quote.substring(0, 20)}-${author}`; 
@@ -10,11 +12,8 @@ const PostIt = React.memo(({ quote, author, color, initialAnimation, style }) =>
   const dragY = useMotionValue(0);
   
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    if (!isOpen) return undefined;
+    document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = 'unset'; };
   }, [isOpen]);
 
@@ -28,7 +27,7 @@ const PostIt = React.memo(({ quote, author, color, initialAnimation, style }) =>
         className="post-it-wrapper"
         style={{ ...style, cursor: 'grab', x: dragX, y: dragY }}
         drag
-        dragConstraints={{ left: -100, right: 100, top: -100, bottom: 100 }}
+        dragConstraints={POSTIT_DRAG_CONSTRAINTS}
         dragElastic={0.2}
         whileDrag={{ scale: 1.05, cursor: 'grabbing', filter: 'drop-shadow(5px 15px 20px rgba(0,0,0,0.3))' }}
         onClick={() => setIsOpen(true)}

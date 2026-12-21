@@ -313,6 +313,18 @@ app.post('/api/upload-token', authMiddleware, async (req, res) => {
   }
 });
 
+// Single-roundtrip MongoDB batch reorder helper (replaces N parallel findByIdAndUpdate calls)
+async function reorderCollection(Model, orderedIds) {
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) return;
+  const ops = orderedIds.map((id, index) => ({
+    updateOne: {
+      filter: { _id: id },
+      update: { $set: { order: index } }
+    }
+  }));
+  await Model.bulkWrite(ops, { ordered: false });
+}
+
 app.get('/api/chapters', async (req, res) => {
   try {
     setPublicCache(req, res);
@@ -359,11 +371,7 @@ app.post('/api/chapters', authMiddleware, async (req, res) => {
 
 app.put('/api/chapters/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) => 
-      Chapter.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Chapter, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -439,11 +447,7 @@ app.post('/api/poems', authMiddleware, async (req, res) => {
 
 app.put('/api/poems/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) => 
-      Poem.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Poem, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -500,11 +504,7 @@ app.post('/api/tracks', authMiddleware, async (req, res) => {
 
 app.put('/api/tracks/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) => 
-      Track.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Track, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -552,11 +552,7 @@ app.post('/api/videos', authMiddleware, async (req, res) => {
 
 app.put('/api/videos/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) => 
-      Video.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Video, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -609,11 +605,7 @@ app.post('/api/visuals', authMiddleware, async (req, res) => {
 
 app.put('/api/visuals/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) => 
-      Visual.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Visual, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -669,11 +661,7 @@ app.post('/api/dev-projects', authMiddleware, async (req, res) => {
 
 app.put('/api/dev-projects/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) =>
-      DevProject.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(DevProject, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -724,11 +712,7 @@ app.post('/api/games', authMiddleware, async (req, res) => {
 
 app.put('/api/games/reorder', authMiddleware, async (req, res) => {
   try {
-    const { orderedIds } = req.body;
-    const promises = orderedIds.map((id, index) =>
-      Game.findByIdAndUpdate(id, { order: index })
-    );
-    await Promise.all(promises);
+    await reorderCollection(Game, req.body?.orderedIds);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -757,7 +741,7 @@ app.delete('/api/games/:id', authMiddleware, async (req, res) => {
 app.get('/api/about', async (req, res) => {
   try {
     setPublicCache(req, res);
-    const about = await About.findOne({ key: 'main' }).lean();
+    const about = await About.findOne({ key: 'main' }).select('-__v').lean();
     res.json(about || {});
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -783,7 +767,7 @@ app.put('/api/about', authMiddleware, async (req, res) => {
 app.get('/api/card', async (req, res) => {
   try {
     setPublicCache(req, res);
-    const card = await Card.findOne({ key: 'main' }).lean();
+    const card = await Card.findOne({ key: 'main' }).select('-__v').lean();
     res.json(card || {});
   } catch (err) {
     res.status(500).json({ error: err.message });

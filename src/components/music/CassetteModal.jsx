@@ -1,6 +1,8 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { FaPlay, FaPause, FaStepBackward, FaStepForward } from 'react-icons/fa';
+
+const EXTRUSION_INDICES = [0, 1, 2, 3, 4, 5];
 
 const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
   const x = useMotionValue(0);
@@ -14,8 +16,9 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
     () =>
       Array.from({ length: 8 }, (_, i) => ({
         key: `wave-${i}`,
-        heights: ['3px', `${10 + Math.random() * 10}px`, '6px', `${12 + Math.random() * 8}px`, '3px'],
-        duration: 0.5 + (i % 3) * 0.1
+        s1: ((10 + Math.random() * 10) / 20).toFixed(3),
+        s2: ((12 + Math.random() * 8) / 20).toFixed(3),
+        duration: `${(0.5 + (i % 3) * 0.1).toFixed(2)}s`
       })),
     []
   );
@@ -41,38 +44,54 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
   };
 
   const audioRef = useRef(null);
+  const lastProgressRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.play().catch(e => console.log('Autoplay prevented:', e));
-      } else {
-        audioRef.current.pause();
-      }
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+    if (isPlaying) {
+      audio.play().catch(e => console.log('Autoplay prevented:', e));
+    } else {
+      audio.pause();
     }
+    return undefined;
   }, [isPlaying]);
 
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
-    }
-  };
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => {
+      if (audio) audio.pause();
+    };
+  }, []);
 
-  const handleSeek = (e) => {
+  const handleTimeUpdate = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const dur = audio.duration;
+    if (!dur || !Number.isFinite(dur)) return;
+    const next = (audio.currentTime / dur) * 100;
+    if (Math.abs(next - lastProgressRef.current) >= 0.25 || next === 0 || next >= 99.8) {
+      lastProgressRef.current = next;
+      setProgress(next);
+    }
+  }, []);
+
+  const handleSeek = useCallback((e) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration || !Number.isFinite(audio.duration)) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const percent = clickX / rect.width;
-    if (audioRef.current) {
-      audioRef.current.currentTime = percent * audioRef.current.duration;
-      setProgress(percent * 100);
-    }
-  };
+    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audio.currentTime = percent * audio.duration;
+    const next = percent * 100;
+    lastProgressRef.current = next;
+    setProgress(next);
+  }, []);
 
-  const handleModalClick = (e) => {
+  const handleModalClick = useCallback((e) => {
     e.stopPropagation();
-  };
+  }, []);
 
   return (
     <motion.div
@@ -116,7 +135,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
         }}
       >
         {/* 3D Extrusion Layers for depth */}
-        {[...Array(6)].map((_, i) => (
+        {EXTRUSION_INDICES.map((i) => (
           <img 
             key={i}
             src="/media/cassette.webp" 
@@ -193,14 +212,17 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
             <p style={{ margin: 0, fontSize: '0.9rem', opacity: 0.7 }}>{track.artist}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <div style={{ display: 'flex', gap: '3px', height: '16px', alignItems: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: '3px', height: '20px', alignItems: 'flex-end' }}>
               {waveBars.map((bar) => (
-                <motion.div
+                <div
                   key={bar.key}
-                  className="music-accent-element"
-                  animate={isPlaying ? { height: bar.heights } : { height: '3px' }}
-                  transition={isPlaying ? { repeat: Infinity, duration: bar.duration, ease: 'linear' } : {}}
-                  style={{ width: '3px', background: animColor || '#fff', borderRadius: '2px' }}
+                  className={`music-accent-element cassette-wave-bar${isPlaying ? ' is-playing' : ''}`}
+                  style={{
+                    background: animColor || '#fff',
+                    '--cw-s1': bar.s1,
+                    '--cw-s2': bar.s2,
+                    '--cw-dur': bar.duration
+                  }}
                 />
               ))}
             </div>
@@ -276,5 +298,5 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
   );
 };
 
-export default CassetteModal;
+export default React.memo(CassetteModal);
 

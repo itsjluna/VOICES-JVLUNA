@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaSun, FaMoon, FaHome, FaBookOpen, FaLanguage, FaStickyNote, FaCamera, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage, FaTerminal, FaUser } from 'react-icons/fa';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { FaSun, FaMoon, FaHome, FaBookOpen, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage, FaTerminal, FaUser } from 'react-icons/fa';
+import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useViewTransitionActions } from '../contexts/ViewTransitionContext';
 
 function DockNav() {
   const [isDark, setIsDark] = useState(() => {
@@ -10,7 +11,7 @@ function DockNav() {
            (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
   });
   
-  const navigate = useNavigate();
+  const { navigateWithTransition, prefetchRoute } = useViewTransitionActions();
   const location = useLocation();
   const { language, toggleLanguage } = useLanguage();
   
@@ -89,7 +90,7 @@ function DockNav() {
           icon={<FaHome size={20} color={location.pathname === '/' ? activeColor : inactiveColor} />} 
           label="Home"
           active={location.pathname === '/'} 
-          onClick={() => { navigate('/'); setIsArtMenuOpen(false); }} 
+          onClick={() => { navigateWithTransition('/'); setIsArtMenuOpen(false); }} 
           isDark={isDark}
         />
         <div style={{ width: '1px', height: '24px', background: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)', flexShrink: 0 }} />
@@ -106,7 +107,8 @@ function DockNav() {
           icon={<FaUser size={18} color={location.pathname === '/about' ? activeColor : inactiveColor} />} 
           label={language === 'EN' ? 'About' : 'Acerca'}
           active={location.pathname === '/about'} 
-          onClick={() => { navigate('/about'); setIsArtMenuOpen(false); }} 
+          onClick={() => { navigateWithTransition('/about'); setIsArtMenuOpen(false); }} 
+          onPrefetch={() => prefetchRoute('/about')}
           isDark={isDark}
         />
         <div style={{ width: '1px', height: '24px', background: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)', flexShrink: 0 }} />
@@ -163,7 +165,8 @@ function DockNav() {
               icon={<FaBookOpen size={16} />} 
               label={language === 'EN' ? "Letters" : "Letras"}
               active={location.pathname === '/index'} 
-              onClick={() => { navigate('/index'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/index'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/index')}
               isDark={isDark}
               status="available"
               language={language}
@@ -172,7 +175,8 @@ function DockNav() {
               icon={<FaImage size={16} />} 
               label={language === 'EN' ? "Visuals" : "Visuales"}
               active={location.pathname === '/visuals'} 
-              onClick={() => { navigate('/visuals'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/visuals'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/visuals')}
               isDark={isDark}
               status="available"
               language={language}
@@ -181,7 +185,8 @@ function DockNav() {
               icon={<FaFilm size={16} />} 
               label={language === 'EN' ? "Videos" : "Videos"}
               active={location.pathname === '/video'} 
-              onClick={() => { navigate('/video'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/video'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/video')}
               isDark={isDark}
               status="available"
               language={language}
@@ -190,7 +195,8 @@ function DockNav() {
               icon={<FaGamepad size={16} />} 
               label={language === 'EN' ? "Games" : "Juegos"}
               active={location.pathname === '/gamedev'} 
-              onClick={() => { navigate('/gamedev'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/gamedev'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/gamedev')}
               isDark={isDark}
               status="available"
               language={language}
@@ -199,7 +205,8 @@ function DockNav() {
               icon={<FaTerminal size={16} />} 
               label="Dev"
               active={location.pathname === '/dev'} 
-              onClick={() => { navigate('/dev'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/dev'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/dev')}
               isDark={isDark}
               status="available"
               language={language}
@@ -208,7 +215,8 @@ function DockNav() {
               icon={<FaMusic size={16} />} 
               label={language === 'EN' ? "Music" : "Música"}
               active={location.pathname === '/music'} 
-              onClick={() => { navigate('/music'); setIsArtMenuOpen(false); }} 
+              onClick={() => { navigateWithTransition('/music'); setIsArtMenuOpen(false); }} 
+              onPrefetch={() => prefetchRoute('/music')}
               isDark={isDark}
               status="available"
               language={language}
@@ -220,13 +228,15 @@ function DockNav() {
   );
 }
 
-function DockButton({ icon, active, onClick, label, isDark }) {
+const DockButton = React.memo(function DockButton({ icon, active, onClick, onPrefetch, label, isDark }) {
   const activeBg = isDark ? '#fdfdf8' : '#121212';
   const inactiveBg = 'transparent';
 
   return (
     <motion.button
       onClick={onClick}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       whileHover={{ scale: 1.15 }}
       whileTap={{ scale: 0.9 }}
       title={label}
@@ -252,8 +262,8 @@ function DockButton({ icon, active, onClick, label, isDark }) {
       </div>
     </motion.button>
   );
-}
-function MenuButton({ icon, label, active, onClick, isDark, status, language }) {
+});
+const MenuButton = React.memo(function MenuButton({ icon, label, active, onClick, onPrefetch, isDark, status, language }) {
   const activeBg = isDark ? '#fdfdf8' : '#121212';
   const inactiveBg = 'transparent';
   
@@ -277,6 +287,8 @@ function MenuButton({ icon, label, active, onClick, isDark, status, language }) 
   return (
     <motion.button
       onClick={onClick}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       whileHover={{ scale: 1.02, backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }}
       whileTap={{ scale: 0.98 }}
       style={{
@@ -303,7 +315,7 @@ function MenuButton({ icon, label, active, onClick, isDark, status, language }) 
       {renderStatusBadge()}
     </motion.button>
   );
-}
+});
 
-export default DockNav;
+export default React.memo(DockNav);
 

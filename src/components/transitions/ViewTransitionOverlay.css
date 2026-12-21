@@ -1,0 +1,585 @@
+/* ============================================================
+   GLOBAL CONCEPTUAL VIEW TRANSITIONS
+   Zero idle cost; GPU-composited & low-res Uint32Array Bayer canvas
+   ============================================================ */
+
+.vt-overlay-root {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9000;
+  pointer-events: auto;
+  overflow: hidden;
+  contain: strict;
+}
+
+.vt-overlay-root.phase-exit {
+  pointer-events: none;
+}
+
+/* ============================================================
+   1. DEV — RADIAL BAYER 8x8 DITHER CURTAIN
+   ============================================================ */
+.vt-dither-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ============================================================
+   2. GAMES — FRUTIGER AERO WAVE + BLOOM + BUBBLES
+   ============================================================ */
+.vt-games-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vt-games-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(137, 247, 254, 0.96) 0%,
+    rgba(0, 180, 219, 0.95) 42%,
+    rgba(32, 95, 130, 0.96) 76%,
+    rgba(15, 32, 39, 0.98) 100%
+  );
+  animation: vtAeroVeil 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes vtAeroVeil {
+  0% { opacity: 0; transform: scale(0.92); }
+  36% { opacity: 1; transform: scale(1); }
+  52% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+.vt-games-sweep {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: -25%;
+  right: -25%;
+  background: linear-gradient(
+    108deg,
+    rgba(255, 255, 255, 0) 12%,
+    rgba(137, 247, 254, 0.58) 34%,
+    rgba(255, 255, 255, 0.78) 50%,
+    rgba(168, 224, 99, 0.52) 66%,
+    rgba(255, 255, 255, 0) 88%
+  );
+  mix-blend-mode: screen;
+  filter: blur(26px);
+  animation: vtAeroSweep 880ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes vtAeroSweep {
+  0% { transform: translate3d(-65%, 0, 0); opacity: 0; }
+  35% { opacity: 0.95; }
+  100% { transform: translate3d(65%, 0, 0); opacity: 0; }
+}
+
+.vt-games-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 30% 28%,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.32) 28%,
+    rgba(0, 180, 219, 0.28) 65%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.78),
+    inset -3px -4px 8px rgba(0, 180, 219, 0.35),
+    0 6px 16px rgba(0, 0, 0, 0.12);
+  animation: vtAeroBubble var(--dur, 820ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@keyframes vtAeroBubble {
+  0% { transform: translate3d(0, 45px, 0) scale(0.35); opacity: 0; }
+  28% { opacity: 0.95; }
+  72% { opacity: 0.78; }
+  100% { transform: translate3d(var(--dx, 18px), var(--dy, -140px), 0) scale(1.22); opacity: 0; }
+}
+
+.vt-games-charm {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+  animation: vtAeroBubble 840ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ============================================================
+   3. MUSIC — DYNAMIC TRANSLUCENT SOUNDBARS EQUALIZER
+   ============================================================ */
+.vt-music-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vt-music-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(181, 102, 255, 0.22) 0%,
+    rgba(11, 9, 20, 0.76) 72%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: vtMusicVeil 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+@keyframes vtMusicVeil {
+  0% { opacity: 0; }
+  32% { opacity: 0.92; }
+  56% { opacity: 0.88; }
+  100% { opacity: 0; }
+}
+
+.vt-music-eq-curtain {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 0.6%;
+  opacity: 0.64;
+  -webkit-mask-image: repeating-linear-gradient(to top, #000 0 9px, transparent 9px 14px);
+  mask-image: repeating-linear-gradient(to top, #000 0 9px, transparent 9px 14px);
+}
+
+.vt-music-eq-bar {
+  width: 2.25%;
+  height: 100%;
+  background: linear-gradient(
+    to top,
+    rgba(124, 58, 237, 0.7) 0%,
+    rgba(181, 102, 255, 0.8) 52%,
+    rgba(240, 171, 252, 0.9) 100%
+  );
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  will-change: transform, opacity;
+  animation: vtSoundbarSingleWave var(--dur, 880ms) cubic-bezier(0.37, 0, 0.63, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes vtSoundbarSingleWave {
+  0%   { transform: scaleY(0); opacity: 0.25; }
+  44%  { transform: scaleY(var(--peak, 0.92)); opacity: 0.95; }
+  58%  { transform: scaleY(var(--peak, 0.92)); opacity: 0.9; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
+.vt-music-badge-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: vtCenterFlash 840ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.vt-music-dvd-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 180px;
+  height: 60px;
+  color: #b566ff;
+  font-family: monospace;
+  font-weight: bold;
+  font-size: 1.5rem;
+  border: 2px solid #b566ff;
+  border-radius: 8px;
+  opacity: 0.9;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transform: perspective(500px) rotateX(15deg) rotateY(-20deg);
+  box-shadow:
+    1px 1px 0px #b566ff,
+    2px 2px 0px #b566ff,
+    3px 3px 0px #b566ff,
+    4px 4px 0px #b566ff,
+    5px 5px 0px #b566ff,
+    10px 10px 20px rgba(0, 0, 0, 0.5);
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes vtCenterFlash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.86); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  58% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* ============================================================
+   4. VIDEO — MEMES FLYING UP-SCREEN + BUFFER SPINNER
+   ============================================================ */
+.vt-video-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vt-video-veil {
+  position: absolute;
+  inset: 0;
+  background: #0a0b10;
+  animation: vtVideoVeil 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+@keyframes vtVideoVeil {
+  0% { opacity: 0; }
+  32% { opacity: 0.94; }
+  54% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.vt-video-buffer-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  z-index: 4;
+  animation: vtCenterFlash 860ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vt-video-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3.5px solid rgba(255, 255, 255, 0.18);
+  border-top-color: #ffffff;
+  border-right-color: #0b93f6;
+  animation: vtSpin 650ms linear infinite;
+}
+
+@keyframes vtSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.vt-video-buffer-label {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.vt-video-flyer {
+  position: absolute;
+  bottom: -180px;
+  z-index: 2;
+  will-change: transform, opacity;
+  animation: vtMemeRocket var(--dur, 860ms) cubic-bezier(0.25, 0.7, 0.35, 1) var(--delay, 0ms) forwards;
+  opacity: 0;
+}
+
+@keyframes vtMemeRocket {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--r0, -8deg)) scale(0.85);
+    opacity: 0;
+  }
+  18% { opacity: 0.95; }
+  82% { opacity: 0.9; }
+  100% {
+    transform: translate3d(var(--dx, 0px), -140vh, 0) rotate(var(--r1, 10deg)) scale(1.04);
+    opacity: 0;
+  }
+}
+
+.vt-video-meme-img {
+  width: var(--w, 130px);
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  display: block;
+}
+
+.vt-video-bubble {
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.vt-video-bubble.is-blue {
+  background: #0b93f6;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.vt-video-bubble.is-gray {
+  background: #e5e5ea;
+  color: #111111;
+  border-bottom-left-radius: 4px;
+}
+
+/* ============================================================
+   5. VISUALS — MUSEUM GALLERY SPOTLIGHT & GROWING WATERCOLOR BLOOMS
+   ============================================================ */
+.vt-visuals-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vt-visuals-wall {
+  position: absolute;
+  inset: 0;
+  background-color: #f4f4f0;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(244, 244, 240, 0) 70%);
+  animation: vtVisualsWall 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+:root.dark .vt-visuals-wall {
+  background-color: #161618;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(85, 85, 95, 0.32) 0%, rgba(22, 22, 24, 0) 70%);
+}
+
+@keyframes vtVisualsWall {
+  0%   { opacity: 0; }
+  34%  { opacity: 0.96; }
+  56%  { opacity: 0.96; }
+  100% { opacity: 0; }
+}
+
+.vt-visuals-spotlight {
+  position: absolute;
+  top: -18vh;
+  left: 50%;
+  width: 90vmax;
+  height: 75vmax;
+  margin-left: -45vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.2) 38%, transparent 70%);
+  filter: blur(42px);
+  pointer-events: none;
+  animation: vtVisualsLight 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+:root.dark .vt-visuals-spotlight {
+  background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.28) 0%, rgba(220, 220, 240, 0.08) 42%, transparent 72%);
+}
+
+@keyframes vtVisualsLight {
+  0%   { opacity: 0; transform: scale(0.75); }
+  42%  { opacity: 0.9; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+
+.vt-visuals-bloom {
+  position: absolute;
+  filter: blur(50px);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: vtVisualsBloomGrow 920ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+:root.dark .vt-visuals-bloom {
+  mix-blend-mode: screen;
+  filter: blur(60px);
+}
+
+@keyframes vtVisualsBloomGrow {
+  0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  38%  { transform: translate(-50%, -50%) scale(1.45); opacity: 0.9; }
+  62%  { transform: translate(-50%, -50%) scale(1.85); opacity: 0.75; }
+  100% { transform: translate(-50%, -50%) scale(2.3); opacity: 0; }
+}
+
+/* ============================================================
+   6. LETTERS — DESK CLUTTER SCATTER + TYPEWRITER TRANSITION
+   ============================================================ */
+.vt-letters-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.vt-letters-paper {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-color);
+  animation: vtLettersVeil 1060ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+@keyframes vtLettersVeil {
+  0%   { opacity: 0; }
+  26%  { opacity: 0.97; }
+  66%  { opacity: 0.97; }
+  100% { opacity: 0; }
+}
+
+.vt-letters-clutter {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: vtClutterDrift 1020ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes vtClutterDrift {
+  0% {
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 40px), 0) rotate(var(--r0, -14deg)) scale(0.82);
+    opacity: 0;
+  }
+  30% {
+    transform: translate3d(0, 0, 0) rotate(var(--r1, -6deg)) scale(1);
+    opacity: 0.92;
+  }
+  66% {
+    transform: translate3d(0, 0, 0) rotate(var(--r1, -6deg)) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--to-x, 0px), var(--to-y, -40px), 0) rotate(var(--r2, 8deg)) scale(0.88);
+    opacity: 0;
+  }
+}
+
+.vt-letters-postit {
+  width: 112px;
+  height: 112px;
+  background: #fdfd96;
+  color: #222;
+  box-shadow: 2px 6px 14px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.vt-letters-ticket {
+  width: 152px;
+  height: 56px;
+  background: #fafafa;
+  border-left: 8px solid #e63946;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 14px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.65rem;
+  color: #444;
+}
+
+.vt-letters-washi {
+  width: 120px;
+  height: 24px;
+  background: rgba(255, 183, 178, 0.68);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+.vt-letters-typewriter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.4rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  letter-spacing: 0.14em;
+  color: var(--text-color);
+  white-space: nowrap;
+  animation: vtLettersTextFade 1040ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vtLettersTextFade {
+  0%   { opacity: 0; }
+  14%  { opacity: 0.92; }
+  70%  { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.vt-letters-cursor {
+  display: inline-block;
+  width: 10px;
+  height: 1.15em;
+  background: var(--text-color);
+  margin-left: 5px;
+  opacity: 0.65;
+  animation: vtCursorBlink 420ms steps(2, start) infinite;
+}
+
+@keyframes vtCursorBlink {
+  0%, 49% { opacity: 0.7; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (max-width: 767px) {
+  .vt-video-meme-img {
+    width: calc(var(--w, 130px) * 0.72);
+  }
+
+  .vt-music-eq-bar {
+    width: 3.1%;
+  }
+
+  .vt-letters-clutter img {
+    max-width: 78px !important;
+  }
+
+  .vt-letters-postit {
+    width: 86px;
+    height: 86px;
+    font-size: 1.08rem;
+  }
+
+  .vt-letters-ticket {
+    width: 122px;
+    height: 46px;
+    font-size: 0.56rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-overlay-root {
+    display: none;
+  }
+}
