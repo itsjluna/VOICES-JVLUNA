@@ -1,6 +1,22 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion';
 import { IS_TOUCH } from '../perf';
+
+const useSvgVisibilityPause = (svgRef) => {
+  useEffect(() => {
+    const sync = () => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      try {
+        if (document.hidden) svg.pauseAnimations?.();
+        else svg.unpauseAnimations?.();
+      } catch {}
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [svgRef]);
+};
 
 const useMouseParallax = () => {
   const mouseX = useMotionValue(0);
@@ -38,12 +54,15 @@ const useTimePhase = () => {
 };
 
 const WindowFrame = ({ bgLayer, midLayer, fgLayer, weatherLayer, timePhase, frameY, mouseFrameX, mouseFrameY, skyColor }) => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const isDark = timePhase === 'night' || timePhase === 'dusk';
   const windowStroke = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.8)";
   const windowFill = skyColor || (isDark ? "#050510" : "#e0e5ec");
 
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, opacity: 0.8 }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, opacity: 0.8, pointerEvents: 'none', contain: 'strict' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000">
       <rect x="-500" y="-500" width="2000" height="2000" fill={windowFill} />
       {bgLayer}
       {midLayer}
@@ -120,6 +139,7 @@ export const Winter = React.memo(() => {
   const { mntnBg, mntnFg, snow, lake, coast, sky } = colors[timePhase];
 
   const snowflakes = useMemo(() => {
+    if (timePhase !== 'day' && timePhase !== 'night') return null;
     return [...Array(60)].map((_, i) => {
       const cx = Math.random() * 1200 - 100;
       const cy = Math.random() * -1000 - 100;
@@ -134,42 +154,60 @@ export const Winter = React.memo(() => {
         </circle>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const auroras = useMemo(() => {
+    if (timePhase !== 'night') return null;
     return (
       <g>
         <defs>
           <linearGradient id="aurora-grad-0" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#43e97b" stopOpacity="0" />
-            <stop offset="50%" stopColor="#38f9d7" stopOpacity="0.8" />
+            <stop offset="28%" stopColor="#38f9d7" stopOpacity="0.32" />
+            <stop offset="50%" stopColor="#38f9d7" stopOpacity="0.72" />
+            <stop offset="72%" stopColor="#38f9d7" stopOpacity="0.32" />
             <stop offset="100%" stopColor="#43e97b" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="aurora-grad-1" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#8fd3f4" stopOpacity="0" />
-            <stop offset="50%" stopColor="#84fab0" stopOpacity="0.6" />
+            <stop offset="28%" stopColor="#84fab0" stopOpacity="0.24" />
+            <stop offset="50%" stopColor="#84fab0" stopOpacity="0.56" />
+            <stop offset="72%" stopColor="#84fab0" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#8fd3f4" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[...Array(2)].map((_, i) => (
-          <path key={`aurora-${i}`} d="M-200 400 Q 300 300 700 350 T 1400 400" fill="none" stroke={`url(#aurora-grad-${i})`} strokeWidth={120 - i * 40} opacity={0.6 + i * 0.2} filter="blur(30px)">
+          <path key={`aurora-${i}`} d="M-200 400 Q 300 300 700 350 T 1400 400" fill="none" stroke={`url(#aurora-grad-${i})`} strokeWidth={150 - i * 45} opacity={0.55 + i * 0.18}>
             <animate attributeName="d" values="M-200 400 Q 300 250 700 350 T 1400 400; M-200 400 Q 400 450 800 300 T 1400 400; M-200 400 Q 300 250 700 350 T 1400 400" dur={`${40 + i * 20}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
           </path>
         ))}
       </g>
     );
-  }, []);
+  }, [timePhase]);
 
   const frostHaze = useMemo(() => {
-    return [...Array(3)].map((_, i) => (
-      <path key={`haze-${i}`} d={`M-500 ${700 + i * 50} Q 0 ${600 + i * 50} 500 ${700 + i * 50} T 1500 ${700 + i * 50} L 1500 1200 L -500 1200 Z`} fill="#ffffff" opacity={0.25 - i * 0.05} filter="blur(20px)">
-        <animateTransform attributeName="transform" type="translate" from="0 0" to="-300 0" dur={`${40 + i * 15}s`} repeatCount="indefinite" />
-        <animate attributeName="opacity" values={`${0.2 - i*0.05}; ${0.35 - i*0.05}; ${0.2 - i*0.05}`} dur={`${12 + i * 3}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-      </path>
-    ));
-  }, []);
+    if (timePhase !== 'dawn') return null;
+    return (
+      <g>
+        <defs>
+          <linearGradient id="frost-haze-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="32%" stopColor="#ffffff" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+        {[...Array(3)].map((_, i) => (
+          <path key={`haze-${i}`} d={`M-500 ${680 + i * 50} Q 0 ${580 + i * 50} 500 ${680 + i * 50} T 1500 ${680 + i * 50} L 1500 1200 L -500 1200 Z`} fill="url(#frost-haze-grad)" opacity={0.25 - i * 0.05}>
+            <animateTransform attributeName="transform" type="translate" from="0 0" to="-300 0" dur={`${40 + i * 15}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values={`${0.2 - i*0.05}; ${0.35 - i*0.05}; ${0.2 - i*0.05}`} dur={`${12 + i * 3}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+          </path>
+        ))}
+      </g>
+    );
+  }, [timePhase]);
 
   const blizzard = useMemo(() => {
+    if (timePhase !== 'dusk') return null;
     return [...Array(100)].map((_, i) => {
       const cy = Math.random() * 1000 + 100;
       const dur = Math.random() * 1.5 + 0.5;
@@ -180,7 +218,7 @@ export const Winter = React.memo(() => {
         </line>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const bgLayer = (
     <motion.g style={{ x: mouseBgX, y: mouseBgY }}>
@@ -273,6 +311,7 @@ export const Spring = React.memo(() => {
   const { hillBg, hillFg, lake, coast, sky, leafColor } = colors[timePhase];
 
   const dandelions = useMemo(() => {
+    if (timePhase !== 'dawn' && timePhase !== 'day') return null;
     return [...Array(80)].map((_, i) => {
       const left = -200 - Math.random() * 500;
       const top = Math.random() * 800 + 100;
@@ -289,17 +328,25 @@ export const Spring = React.memo(() => {
         </g>
       );
     });
-  }, [leafColor, hillFg]);
+  }, [timePhase, leafColor, hillFg]);
 
   const glowingPollen = useMemo(() => {
+    if (timePhase !== 'night') return null;
     return (
-      <g filter="drop-shadow(0 0 6px #e2f1af)">
+      <g>
+        <defs>
+          <radialGradient id="pollen-glow-grad">
+            <stop offset="0%" stopColor="#e2f1af" stopOpacity="1" />
+            <stop offset="40%" stopColor="#e2f1af" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#e2f1af" stopOpacity="0" />
+          </radialGradient>
+        </defs>
         {[...Array(60)].map((_, i) => {
           const left = Math.random() * 1200 - 100;
           const top = Math.random() * 1000 + 200;
           const dur = Math.random() * 8 + 6;
           return (
-            <circle key={`pollen-${i}`} cx={left} cy={top} r={Math.random() * 2 + 1} fill="#e2f1af" opacity={Math.random() * 0.6 + 0.4}>
+            <circle key={`pollen-${i}`} cx={left} cy={top} r={(Math.random() * 2 + 1) * 2.5} fill="url(#pollen-glow-grad)" opacity={Math.random() * 0.6 + 0.4}>
               <animate attributeName="cy" from={top} to={top - 500} dur={`${dur}s`} repeatCount="indefinite" />
               <animate attributeName="opacity" values="0; 1; 0.2; 0.8; 0" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
               <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*60-30},0; 0,0`} dur={`${dur*1.2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
@@ -308,9 +355,10 @@ export const Spring = React.memo(() => {
         })}
       </g>
     );
-  }, []);
+  }, [timePhase]);
 
   const lightRays = useMemo(() => {
+    if (timePhase !== 'dawn') return null;
     return (
       <g>
         <defs>
@@ -326,9 +374,10 @@ export const Spring = React.memo(() => {
         ))}
       </g>
     );
-  }, []);
+  }, [timePhase]);
 
   const cherryBlossoms = useMemo(() => {
+    if (timePhase !== 'dusk') return null;
     return [...Array(60)].map((_, i) => {
       const left = -200 - Math.random() * 500;
       const top = Math.random() * 800 + 100;
@@ -342,7 +391,7 @@ export const Spring = React.memo(() => {
         </g>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const bgLayer = (
     <motion.g style={{ x: mouseBgX, y: mouseBgY }}>
@@ -437,15 +486,23 @@ export const Summer = React.memo(() => {
   const { mntnBg, mntnFg, lake, coast, sky } = colors[timePhase];
 
   const fireflies = useMemo(() => {
+    if (timePhase !== 'night') return null;
     return (
-      <g filter="drop-shadow(0 0 8px #e9ff70)">
+      <g>
+        <defs>
+          <radialGradient id="firefly-glow-grad">
+            <stop offset="0%" stopColor="#e9ff70" stopOpacity="1" />
+            <stop offset="38%" stopColor="#e9ff70" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="#e9ff70" stopOpacity="0" />
+          </radialGradient>
+        </defs>
         {[...Array(40)].map((_, i) => {
           const cx = Math.random() * 1200 - 100;
           const cy = Math.random() * 400 + 400;
-          const r = Math.random() * 3 + 1.5;
+          const r = (Math.random() * 3 + 1.5) * 2.6;
           const dur = Math.random() * 4 + 3;
           return (
-            <circle key={i} cx={cx} cy={cy} r={r} fill="#e9ff70">
+            <circle key={i} cx={cx} cy={cy} r={r} fill="url(#firefly-glow-grad)">
               <animate attributeName="opacity" values="0.1; 1; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
               <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*80-40},${Math.random()*80-40}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
             </circle>
@@ -453,9 +510,10 @@ export const Summer = React.memo(() => {
         })}
       </g>
     );
-  }, []);
+  }, [timePhase]);
 
   const summerRain = useMemo(() => {
+    if (timePhase !== 'day') return null;
     return [...Array(70)].map((_, i) => {
       const left = Math.random() * 1400 - 200;
       const dur = Math.random() * 0.2 + 0.35;
@@ -474,9 +532,10 @@ export const Summer = React.memo(() => {
         </g>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const birds = useMemo(() => {
+    if (timePhase !== 'dawn') return null;
     return [...Array(12)].map((_, i) => {
       const dur = Math.random() * 15 + 15;
       return (
@@ -488,17 +547,25 @@ export const Summer = React.memo(() => {
         </g>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const goldenDust = useMemo(() => {
+    if (timePhase !== 'dusk') return null;
     return (
-      <g filter="drop-shadow(0 0 3px #ffcc70)">
+      <g>
+        <defs>
+          <radialGradient id="golden-dust-grad">
+            <stop offset="0%" stopColor="#ffcc70" stopOpacity="1" />
+            <stop offset="45%" stopColor="#ffcc70" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#ffcc70" stopOpacity="0" />
+          </radialGradient>
+        </defs>
         {[...Array(60)].map((_, i) => {
           const cx = Math.random() * 1200 - 100;
           const cy = Math.random() * 800 + 200;
           const dur = Math.random() * 8 + 6;
           return (
-            <circle key={`dust-${i}`} cx={cx} cy={cy} r={Math.random() * 2 + 0.5} fill="#ffcc70" opacity={Math.random() * 0.5 + 0.2}>
+            <circle key={`dust-${i}`} cx={cx} cy={cy} r={(Math.random() * 2 + 0.5) * 2.2} fill="url(#golden-dust-grad)" opacity={Math.random() * 0.5 + 0.2}>
               <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur={`${dur}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
               <animateTransform attributeName="transform" type="translate" values={`0,0; ${Math.random()*40-20},${Math.random()*40-20}; 0,0`} dur={`${dur*1.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
             </circle>
@@ -506,7 +573,7 @@ export const Summer = React.memo(() => {
         })}
       </g>
     );
-  }, []);
+  }, [timePhase]);
 
   const bgLayer = (
     <motion.g style={{ x: mouseBgX, y: mouseBgY }}>
@@ -598,6 +665,7 @@ export const Autumn = React.memo(() => {
   const { hillBg, hillFg, lake, coast, sky } = colors[timePhase];
 
   const leaves = useMemo(() => {
+    if (timePhase !== 'dawn' && timePhase !== 'day') return null;
     return [...Array(40)].map((_, i) => {
       const startX = -100 - Math.random() * 200;
       const startY = Math.random() * 800 + 100;
@@ -611,27 +679,52 @@ export const Autumn = React.memo(() => {
         </g>
       );
     });
-  }, [isDark]);
+  }, [timePhase, isDark]);
 
   const autumnFog = useMemo(() => {
-    return [...Array(4)].map((_, i) => (
-      <path key={`fog-${i}`} d={`M-500 ${750 + i * 40} Q 0 ${600 + i * 50} 500 ${750 + i * 40} T 1500 ${750 + i * 40} L 1500 1200 L -500 1200 Z`} fill="#d8d0c8" opacity={0.35 - i * 0.05} filter="blur(45px)">
-        <animateTransform attributeName="transform" type="translate" from="0 0" to="-500 0" dur={`${35 + i * 15}s`} repeatCount="indefinite" />
-        <animate attributeName="opacity" values={`${0.3 - i*0.05}; ${0.4 - i*0.05}; ${0.3 - i*0.05}`} dur={`${10 + i * 2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-      </path>
-    ));
-  }, []);
+    if (timePhase !== 'night') return null;
+    return (
+      <g>
+        <defs>
+          <linearGradient id="autumn-fog-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d8d0c8" stopOpacity="0" />
+            <stop offset="35%" stopColor="#d8d0c8" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#d8d0c8" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+        {[...Array(4)].map((_, i) => (
+          <path key={`fog-${i}`} d={`M-500 ${715 + i * 40} Q 0 ${565 + i * 50} 500 ${715 + i * 40} T 1500 ${715 + i * 40} L 1500 1200 L -500 1200 Z`} fill="url(#autumn-fog-grad)" opacity={0.35 - i * 0.05}>
+            <animateTransform attributeName="transform" type="translate" from="0 0" to="-500 0" dur={`${35 + i * 15}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values={`${0.3 - i*0.05}; ${0.4 - i*0.05}; ${0.3 - i*0.05}`} dur={`${10 + i * 2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+          </path>
+        ))}
+      </g>
+    );
+  }, [timePhase]);
 
   const morningFog = useMemo(() => {
-    return [...Array(3)].map((_, i) => (
-      <path key={`mfog-${i}`} d={`M-500 ${750 + i * 40} Q 0 ${600 + i * 50} 500 ${750 + i * 40} T 1500 ${750 + i * 40} L 1500 1200 L -500 1200 Z`} fill="#f0f4f8" opacity={0.4 - i * 0.05} filter="blur(30px)">
-        <animateTransform attributeName="transform" type="translate" from="0 0" to="-400 -50" dur={`${40 + i * 15}s`} repeatCount="indefinite" />
-        <animate attributeName="opacity" values={`${0.3 - i*0.05}; ${0.5 - i*0.05}; ${0.3 - i*0.05}`} dur={`${12 + i * 2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-      </path>
-    ));
-  }, []);
+    if (timePhase !== 'dawn') return null;
+    return (
+      <g>
+        <defs>
+          <linearGradient id="morning-fog-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f0f4f8" stopOpacity="0" />
+            <stop offset="32%" stopColor="#f0f4f8" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#f0f4f8" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+        {[...Array(3)].map((_, i) => (
+          <path key={`mfog-${i}`} d={`M-500 ${725 + i * 40} Q 0 ${575 + i * 50} 500 ${725 + i * 40} T 1500 ${725 + i * 40} L 1500 1200 L -500 1200 Z`} fill="url(#morning-fog-grad)" opacity={0.4 - i * 0.05}>
+            <animateTransform attributeName="transform" type="translate" from="0 0" to="-400 -50" dur={`${40 + i * 15}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values={`${0.3 - i*0.05}; ${0.5 - i*0.05}; ${0.3 - i*0.05}`} dur={`${12 + i * 2}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.5; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+          </path>
+        ))}
+      </g>
+    );
+  }, [timePhase]);
 
   const swirlingLeaves = useMemo(() => {
+    if (timePhase !== 'dusk') return null;
     return [...Array(40)].map((_, i) => {
       const startX = -100 - Math.random() * 200;
       const startY = Math.random() * 800 + 100;
@@ -645,7 +738,7 @@ export const Autumn = React.memo(() => {
         </g>
       );
     });
-  }, []);
+  }, [timePhase]);
 
   const bgLayer = (
     <motion.g style={{ x: mouseBgX, y: mouseBgY }}>
@@ -711,6 +804,9 @@ export const Autumn = React.memo(() => {
 // --- NEW POEM ABSTRACT BACKGROUNDS --- //
 
 export const AmbientDust = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const dust = useMemo(() => {
     return [...Array(60)].map((_, i) => (
       <circle key={i} cx={Math.random() * 100} cy={Math.random() * 100} r={Math.random() * 0.3 + 0.1} fill="#ffffff">
@@ -721,7 +817,7 @@ export const AmbientDust = React.memo(() => {
   }, []);
 
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', background: 'radial-gradient(circle at center, #1a1a24 0%, #0d0d12 100%)' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', contain: 'strict', background: 'radial-gradient(circle at center, #1a1a24 0%, #0d0d12 100%)' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
       <g opacity="0.3"><polygon points="0,0 100,0 50,100" fill="url(#lightRay)" /></g>
       <defs>
         <linearGradient id="lightRay" x1="0" y1="0" x2="0" y2="1">
@@ -735,6 +831,9 @@ export const AmbientDust = React.memo(() => {
 });
 
 export const DawnLight = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const dust = useMemo(() => {
     return [...Array(50)].map((_, i) => (
       <circle key={i} cx={Math.random() * 100} cy={Math.random() * 100} r={Math.random() * 0.4 + 0.1} fill="#ffebd6">
@@ -745,7 +844,7 @@ export const DawnLight = React.memo(() => {
   }, []);
 
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', background: 'radial-gradient(circle at top left, #fff0e0 0%, #f4d3b6 30%, #e6a788 70%, #d8816c 100%)' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', contain: 'strict', background: 'radial-gradient(circle at top left, #fff0e0 0%, #f4d3b6 30%, #e6a788 70%, #d8816c 100%)' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id="sunFlare" cx="20%" cy="20%" r="50%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
@@ -764,6 +863,9 @@ export const DawnLight = React.memo(() => {
 });
 
 export const DigitalMatrix = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const lines = useMemo(() => {
     return [...Array(40)].map((_, i) => (
       <line key={i} x1={Math.random() * 100} y1="-10" x2={Math.random() * 100} y2="110" stroke="#44aa66" strokeWidth={Math.random() * 0.2 + 0.05} strokeDasharray={`${Math.random() * 10 + 5} ${Math.random() * 20 + 10}`}>
@@ -773,13 +875,16 @@ export const DigitalMatrix = React.memo(() => {
   }, []);
 
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', background: '#050a05' }} viewBox="0 0 100 100" preserveAspectRatio="none">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', contain: 'strict', background: '#050a05' }} viewBox="0 0 100 100" preserveAspectRatio="none">
       <g opacity="0.4">{lines}</g>
     </svg>
   );
 });
 
 export const Embers = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const embers = useMemo(() => {
     return [...Array(50)].map((_, i) => (
       <circle key={i} cx={Math.random() * 100} cy="110" r={Math.random() * 0.4 + 0.1} fill="#ff6622">
@@ -790,7 +895,7 @@ export const Embers = React.memo(() => {
   }, []);
 
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', background: '#0a0500' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', contain: 'strict', background: '#0a0500' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id="glow" cx="50%" cy="100%" r="50%">
           <stop offset="0%" stopColor="#ff4400" stopOpacity="0.15" />
@@ -804,6 +909,9 @@ export const Embers = React.memo(() => {
 });
 
 export const Clocks = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const clocks = useMemo(() => {
     return [...Array(25)].map((_, i) => (
       <g key={i} opacity={Math.random() * 0.4 + 0.1}>
@@ -823,7 +931,7 @@ export const Clocks = React.memo(() => {
     ));
   }, []);
   return (
-    <svg style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', background: '#0a0908' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+    <svg ref={svgRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh', zIndex: -1, pointerEvents: 'none', contain: 'strict', background: '#0a0908' }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
       {clocks}
     </svg>
   );
@@ -838,11 +946,8 @@ export const LgbtPride = React.memo(() => {
 
   const { smoothX, smoothY } = useMouseParallax();
   const mouseBgX = useTransform(smoothX, [-1, 1], [-2, 2]);
-  const mouseBgY = useTransform(smoothY, [-1, 1], [-2, 2]);
   const mouseMidX = useTransform(smoothX, [-1, 1], [-5, 5]);
-  const mouseMidY = useTransform(smoothY, [-1, 1], [-5, 5]);
   const mouseFgX = useTransform(smoothX, [-1, 1], [-10, 10]);
-  const mouseFgY = useTransform(smoothY, [-1, 1], [-10, 10]);
   const mouseFrameX = useTransform(smoothX, [-1, 1], [12, -12]);
   const mouseFrameY = useTransform(smoothY, [-1, 1], [12, -12]);
 
@@ -864,10 +969,30 @@ export const LgbtPride = React.memo(() => {
 
   const bgLayer = (
     <motion.g style={{ y: bgScrollY, x: mouseBgX }}>
-      <defs>{rainbowGradient}</defs>
-      <circle cx="500" cy="500" r="400" fill="url(#rainbow)" opacity={isDark ? 0.3 : 0.6} filter="blur(60px)" />
-      <circle cx="200" cy="800" r="300" fill="#ff4d4d" opacity={0.2} filter="blur(80px)" />
-      <circle cx="800" cy="200" r="300" fill="#b64dff" opacity={0.2} filter="blur(80px)" />
+      <defs>
+        {rainbowGradient}
+        <radialGradient id="pride-fade-mask-grad">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="68%" stopColor="#ffffff" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <mask id="pride-rainbow-mask">
+          <circle cx="500" cy="500" r="470" fill="url(#pride-fade-mask-grad)" />
+        </mask>
+        <radialGradient id="pride-red-glow">
+          <stop offset="0%" stopColor="#ff4d4d" stopOpacity="1" />
+          <stop offset="55%" stopColor="#ff4d4d" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#ff4d4d" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="pride-purple-glow">
+          <stop offset="0%" stopColor="#b64dff" stopOpacity="1" />
+          <stop offset="55%" stopColor="#b64dff" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#b64dff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="500" cy="500" r="470" fill="url(#rainbow)" mask="url(#pride-rainbow-mask)" opacity={isDark ? 0.3 : 0.6} />
+      <circle cx="200" cy="800" r="390" fill="url(#pride-red-glow)" opacity={0.2} />
+      <circle cx="800" cy="200" r="390" fill="url(#pride-purple-glow)" opacity={0.2} />
     </motion.g>
   );
 
@@ -940,11 +1065,8 @@ export const ClassActress = React.memo(() => {
 
   const { smoothX, smoothY } = useMouseParallax();
   const mouseBgX = useTransform(smoothX, [-1, 1], [-2, 2]);
-  const mouseBgY = useTransform(smoothY, [-1, 1], [-2, 2]);
   const mouseMidX = useTransform(smoothX, [-1, 1], [-5, 5]);
-  const mouseMidY = useTransform(smoothY, [-1, 1], [-5, 5]);
   const mouseFgX = useTransform(smoothX, [-1, 1], [-10, 10]);
-  const mouseFgY = useTransform(smoothY, [-1, 1], [-10, 10]);
   const mouseFrameX = useTransform(smoothX, [-1, 1], [12, -12]);
   const mouseFrameY = useTransform(smoothY, [-1, 1], [12, -12]);
 

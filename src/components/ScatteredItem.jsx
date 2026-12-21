@@ -97,13 +97,10 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose, layo
   const rotateY = useTransform(x, [-100, 100], [-15, 15]);
 
   const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const mouseX = event.clientX - rect.left;
-    const mouseY = event.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    x.set((mouseX - centerX) / centerX * 100);
-    y.set((mouseY - centerY) / centerY * 100);
+    const centerX = window.innerWidth * 0.5;
+    const centerY = window.innerHeight * 0.5;
+    x.set(((event.clientX - centerX) / centerX) * 100);
+    y.set(((event.clientY - centerY) / centerY) * 100);
   };
 
   const handleMouseLeave = () => {

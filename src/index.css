@@ -278,6 +278,7 @@ button {
   overflow: hidden;
   position: relative;
   font-family: 'Courier New', Courier, monospace;
+  contain: layout style;
 }
 
 :root.dark .ticket-container {
@@ -546,6 +547,7 @@ button {
   padding: 4rem 5rem 6rem 5rem;
   max-width: 800px;
   margin: 0 auto;
+  contain: layout style;
 }
 
 :root.dark .book-page-aesthetic .book-content {
@@ -678,6 +680,48 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* GPU-composited VentView background scatter animations (replaces 12-25 infinite JS Framer Motion loops) */
+@keyframes ventFadeIn {
+  from { opacity: 0; }
+  to { opacity: var(--target-op, 0.8); }
+}
+
+@keyframes ventFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)); }
+  50% { transform: translate3d(0, var(--dy, 0px), 0) rotate(var(--rot-end, 0deg)); }
+}
+
+@keyframes ventBlot {
+  0%, 100% {
+    opacity: var(--op-lo, 0.25);
+    transform: rotate(var(--rot, 0deg)) scale(0.8);
+  }
+  50% {
+    opacity: var(--op-hi, 0.45);
+    transform: rotate(var(--rot, 0deg)) scale(1);
+  }
+}
+
+.vent-scatter-float {
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform;
+  animation:
+    ventFadeIn 1s ease forwards,
+    ventFloat var(--dur, 7s) ease-in-out infinite;
+}
+
+.vent-scatter-blot {
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: ventBlot var(--dur, 6s) ease-in-out infinite;
+}
+
+.vent-scatters-layer.vent-scatters-paused .vent-scatter-float,
+.vent-scatters-layer.vent-scatters-paused .vent-scatter-blot {
+  animation-play-state: paused !important;
 }
 
 .earbuds-case {

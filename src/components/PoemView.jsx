@@ -15,6 +15,87 @@ import { PERF_LITE } from '../perf';
 
 const POLAROID_CONTAINER_STYLE = { position: 'relative', zIndex: 1 };
 
+const PoemBackground = React.memo(function PoemBackground({ theme }) {
+  switch (theme) {
+    case 'winter': return <Winter />;
+    case 'spring': return <Spring />;
+    case 'summer': return <Summer />;
+    case 'autumn': return <Autumn />;
+    case 'ambient': return <AmbientDust />;
+    case 'digital': return <DigitalMatrix />;
+    case 'embers': return <Embers />;
+    case 'clocks': return <Clocks />;
+    case 'dawn': return <DawnLight />;
+    case 'lgbt': return <LgbtPride />;
+    case 'class-actress': return <ClassActress />;
+    default: return null;
+  }
+});
+
+const PoemMedia = React.memo(function PoemMedia({ src, alt, credit }) {
+  if (!src) return null;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -50 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.5 }}
+      className="book-media bookmark-wrapper"
+      style={{ position: 'relative' }}
+    >
+      {/* Library Due Date Card (The other element) */}
+      <div style={{
+        position: 'absolute',
+        top: '-30px',
+        right: '15px',
+        width: '130px',
+        height: '180px',
+        backgroundColor: '#f5f2eb',
+        border: '1px solid #dcd3c6',
+        transform: 'rotate(6deg)',
+        boxShadow: '2px 3px 6px rgba(0,0,0,0.15)',
+        padding: '10px 15px',
+        zIndex: 0,
+        fontFamily: '"Courier New", Courier, monospace',
+        fontSize: '0.65rem',
+        color: '#555',
+        backgroundImage: 'linear-gradient(transparent 90%, #e6dfd1 90%)',
+        backgroundSize: '100% 1.5rem',
+        lineHeight: '1.5rem'
+      }}>
+        <div style={{ borderBottom: '2px solid #888', paddingBottom: '2px', marginBottom: '2px', textAlign: 'center', fontWeight: 'bold', letterSpacing: '1px', fontSize: '0.7rem' }}>DATE DUE</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>OCT 14</span><span>1998</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>MAR 03</span><span>2003</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>SEP 21</span><span>2015</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c0392b' }}><span>NOV 04</span><span>2026</span></div>
+      </div>
+
+      <Polaroid
+        src={src}
+        alt={alt}
+        credit={credit}
+        polaroidClass="bookmark-polaroid"
+        containerStyle={POLAROID_CONTAINER_STYLE}
+      />
+
+      {/* Metallic Paperclip */}
+      <svg
+        viewBox="0 0 120 200"
+        style={{
+          position: 'absolute',
+          top: '-45px',
+          right: '45px',
+          width: '35px',
+          height: '70px',
+          transform: 'rotate(-10deg)',
+          zIndex: 10,
+          filter: 'drop-shadow(2px 4px 3px rgba(0,0,0,0.3))'
+        }}
+      >
+        <path d="M45,45 L45,150 A15,15 0 0,0 75,150 L75,30 A25,25 0 0,0 25,30 L25,160 A35,35 0 0,0 95,160 L95,55" fill="none" stroke="#bdc3c7" strokeWidth="8" strokeLinecap="round" />
+        <path d="M45,45 L45,150 A15,15 0 0,0 75,150 L75,30 A25,25 0 0,0 25,30 L25,160 A35,35 0 0,0 95,160 L95,55" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" transform="translate(-1, -1)" />
+      </svg>
+    </motion.div>
+  );
+});
+
 function PoemView() {
   const { id } = useParams();
   
@@ -35,23 +116,6 @@ function PoemView() {
     setPoemLanguage(language);
   }, [language]);
 
-  const renderBackground = () => {
-    switch (poem?.theme) {
-      case 'winter': return <Winter />;
-      case 'spring': return <Spring />;
-      case 'summer': return <Summer />;
-      case 'autumn': return <Autumn />;
-      case 'ambient': return <AmbientDust />;
-      case 'digital': return <DigitalMatrix />;
-      case 'embers': return <Embers />;
-      case 'clocks': return <Clocks />;
-      case 'dawn': return <DawnLight />;
-      case 'lgbt': return <LgbtPride />;
-      case 'class-actress': return <ClassActress />;
-      default: return null;
-    }
-  };
-
   return (
     <PageWrapper 
       isLoading={!poem}
@@ -61,7 +125,7 @@ function PoemView() {
     >
       {poem && (
         <>
-      {!PERF_LITE && renderBackground()}
+      {!PERF_LITE && <PoemBackground theme={poem.theme} />}
       <BackButton />
 
       <div className="editorial-margin left">
@@ -100,66 +164,7 @@ function PoemView() {
             </button>
           </div>
 
-          {poem.image && (
-            <motion.div 
-              initial={{ opacity: 0, y: -50 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.5 }}
-              className="book-media bookmark-wrapper"
-              style={{ position: 'relative' }}
-            >
-              {/* Library Due Date Card (The other element) */}
-              <div style={{
-                position: 'absolute',
-                top: '-30px',
-                right: '15px',
-                width: '130px',
-                height: '180px',
-                backgroundColor: '#f5f2eb',
-                border: '1px solid #dcd3c6',
-                transform: 'rotate(6deg)',
-                boxShadow: '2px 3px 6px rgba(0,0,0,0.15)',
-                padding: '10px 15px',
-                zIndex: 0,
-                fontFamily: '"Courier New", Courier, monospace',
-                fontSize: '0.65rem',
-                color: '#555',
-                backgroundImage: 'linear-gradient(transparent 90%, #e6dfd1 90%)',
-                backgroundSize: '100% 1.5rem',
-                lineHeight: '1.5rem'
-              }}>
-                <div style={{ borderBottom: '2px solid #888', paddingBottom: '2px', marginBottom: '2px', textAlign: 'center', fontWeight: 'bold', letterSpacing: '1px', fontSize: '0.7rem' }}>DATE DUE</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>OCT 14</span><span>1998</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>MAR 03</span><span>2003</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>SEP 21</span><span>2015</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c0392b' }}><span>NOV 04</span><span>2026</span></div>
-              </div>
-
-              <Polaroid 
-                src={poem.image} 
-                alt={poem.title} 
-                credit={poem.imageCredit} 
-                polaroidClass="bookmark-polaroid"
-                containerStyle={POLAROID_CONTAINER_STYLE}
-              />
-
-              {/* Metallic Paperclip */}
-              <svg 
-                viewBox="0 0 120 200" 
-                style={{ 
-                  position: 'absolute', 
-                  top: '-45px', 
-                  right: '45px', 
-                  width: '35px', 
-                  height: '70px', 
-                  transform: 'rotate(-10deg)',
-                  zIndex: 10,
-                  filter: 'drop-shadow(2px 4px 3px rgba(0,0,0,0.3))'
-                }}
-              >
-                <path d="M45,45 L45,150 A15,15 0 0,0 75,150 L75,30 A25,25 0 0,0 25,30 L25,160 A35,35 0 0,0 95,160 L95,55" fill="none" stroke="#bdc3c7" strokeWidth="8" strokeLinecap="round" />
-                <path d="M45,45 L45,150 A15,15 0 0,0 75,150 L75,30 A25,25 0 0,0 25,30 L25,160 A35,35 0 0,0 95,160 L95,55" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" transform="translate(-1, -1)" />
-              </svg>
-            </motion.div>
-          )}
+          <PoemMedia src={poem.image} alt={poem.title} credit={poem.imageCredit} />
 
           <div className="paper-texture"></div>
           <div 

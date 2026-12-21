@@ -140,6 +140,38 @@ const DECORATION_META = {
   'necklace.webp': { titleEn: 'Silver Necklace', titleEs: 'Collar de Plata', descEn: 'A special possession.', descEs: 'Una posesión especial.', scaleMod: 0.9 }
 };
 
+const CD_JEWEL_STYLE = { zIndex: 12, top: '-50px', left: '-70px', transform: 'rotate(-15deg)', width: '160px', height: '160px' };
+const CD_JEWEL_ANIM = {
+  initial: { opacity: 0, y: 50, rotate: -35 },
+  animate: { opacity: 1, y: 0, rotate: -15 },
+  transition: { delay: 1.0, duration: 0.6 }
+};
+const POLAROID_CONTAINER_STYLE = { margin: 0, position: 'relative', zIndex: 5 };
+const EARBUDS_STYLE = {
+  position: 'absolute',
+  bottom: '-50px',
+  right: '-80px',
+  width: '140px',
+  zIndex: 20
+};
+const EARBUDS_ANIM = {
+  initial: { opacity: 0, scale: 0.8, rotate: 25 },
+  animate: { opacity: 1, scale: 1, rotate: 25 },
+  transition: { delay: 1.6, duration: 0.5 }
+};
+const POSTIT_1_STYLE = { zIndex: 5 };
+const POSTIT_2_STYLE = { zIndex: 6 };
+
+const SeasonLayer = React.memo(function SeasonLayer({ theme }) {
+  switch (theme) {
+    case 'winter': return <Winter />;
+    case 'spring': return <Spring />;
+    case 'summer': return <Summer />;
+    case 'autumn': return <Autumn />;
+    default: return <Winter />;
+  }
+});
+
 function generateDeskDecorations() {
   const quoteFictional = POP_QUOTES[Math.floor(Math.random() * POP_QUOTES.length)];
   const quoteReal = Math.random() > 0.3
@@ -161,20 +193,28 @@ function generateDeskDecorations() {
     const maxSpread = isDesktop ? 450 : 140;
     const minSpread = isDesktop ? 180 : 70;
     const scaleMod = DECORATION_META[item]?.scaleMod || 1;
+    const rotate = Math.random() * 60 - 30;
+    const delay = 1.5 + (Math.random() * 0.5);
     selectedDecs.push({
       src: `/${item}`,
       titleEn: DECORATION_META[item]?.titleEn,
       titleEs: DECORATION_META[item]?.titleEs,
       descEn: DECORATION_META[item]?.descEn,
       descEs: DECORATION_META[item]?.descEs,
-      top: isTop ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
-      bottom: !isTop ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
-      left: isLeft ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
-      right: !isLeft ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
-      rotate: Math.random() * 60 - 30,
-      width: `${(130 + Math.random() * 80) * scaleMod}px`,
-      zIndex: Math.floor(Math.random() * 8) + 1,
-      delay: 1.5 + (Math.random() * 0.5)
+      style: {
+        position: 'absolute',
+        top: isTop ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
+        bottom: !isTop ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
+        left: isLeft ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
+        right: !isLeft ? `${Math.floor(Math.random() * maxSpread) - minSpread}px` : 'auto',
+        width: `${(130 + Math.random() * 80) * scaleMod}px`,
+        zIndex: Math.floor(Math.random() * 8) + 1
+      },
+      initialAnimation: {
+        initial: { opacity: 0, scale: 0.8, rotate },
+        animate: { opacity: 1, scale: 1, rotate },
+        transition: { delay, duration: 0.5 }
+      }
     });
   }
 
@@ -228,9 +268,13 @@ function ChapterView() {
     });
   }, [queryClient]);
 
+  const hasChapter = Boolean(chapter);
+
+  // Defer external iTunes lookups until chapter + poems have loaded so primary content gets full bandwidth
   useEffect(() => {
-    let cancelled = false;
     setAlbumDecoration(null);
+    if (!hasChapter) return;
+    let cancelled = false;
 
     async function fetchAlbumDecoration() {
       try {
@@ -322,17 +366,19 @@ function ChapterView() {
 
     fetchAlbumDecoration();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, hasChapter]);
 
-  const renderSeason = () => {
-    switch (chapter?.theme) {
-      case 'winter': return <Winter />;
-      case 'spring': return <Spring />;
-      case 'summer': return <Summer />;
-      case 'autumn': return <Autumn />;
-      default: return <Winter />; // Fallback to Winter
-    }
-  };
+  const postIt1Anim = useMemo(() => ({
+    initial: { opacity: 0, scale: 0.8, rotate: 10, y: 0 },
+    animate: { opacity: 1, scale: 1, rotate: -5, y: isMobileView ? 0 : -20 },
+    transition: { delay: 1.2, duration: 0.5 }
+  }), [isMobileView]);
+
+  const postIt2Anim = useMemo(() => ({
+    initial: { opacity: 0, scale: 0.8, rotate: -10, y: 0, x: 0 },
+    animate: { opacity: 1, scale: 1, rotate: 8, y: isMobileView ? 10 : 80, x: isMobileView ? 0 : -40 },
+    transition: { delay: 1.4, duration: 0.5 }
+  }), [isMobileView]);
 
   const bookMediaContent = React.useMemo(() => {
     if (!chapter?.image) return null;
@@ -348,34 +394,20 @@ function ChapterView() {
             artist={albumDecoration.artistName}
             albumName={albumDecoration.collectionName}
             previewUrl={albumDecoration.previewUrl}
-            style={{ zIndex: 12, top: '-50px', left: '-70px', transform: 'rotate(-15deg)', width: '160px', height: '160px' }}
-            initialAnimation={{
-              initial: { opacity: 0, y: 50, rotate: -35 },
-              animate: { opacity: 1, y: 0, rotate: -15 },
-              transition: { delay: 1.0, duration: 0.6 }
-            }}
+            style={CD_JEWEL_STYLE}
+            initialAnimation={CD_JEWEL_ANIM}
           />
         )}
         
-        <Polaroid src={chapter.image} alt={chapter.title} credit={chapter.imageCredit} containerStyle={{ margin: 0, position: 'relative', zIndex: 5 }} />
+        <Polaroid src={chapter.image} alt={chapter.title} credit={chapter.imageCredit} containerStyle={POLAROID_CONTAINER_STYLE} />
         
         <ScatteredItem 
           src="/earbuds.webp" 
           alt="Nothing Ear"
           title="Nothing Ear"
           description={language === 'EN' ? "Transparent wireless audio." : "Audio inalámbrico transparente."}
-          initialAnimation={{
-            initial: { opacity: 0, scale: 0.8, rotate: 25 },
-            animate: { opacity: 1, scale: 1, rotate: 25 },
-            transition: { delay: 1.6, duration: 0.5 }
-          }}
-          style={{ 
-            position: 'absolute', 
-            bottom: '-50px', 
-            right: '-80px', 
-            width: '140px', 
-            zIndex: 20
-          }}
+          initialAnimation={EARBUDS_ANIM}
+          style={EARBUDS_STYLE}
         />
         
         {randomDecorations.map((dec, idx) => (
@@ -385,20 +417,8 @@ function ChapterView() {
             alt={(language === 'EN' ? dec.titleEn : dec.titleEs) || "Decoration"}
             title={language === 'EN' ? dec.titleEn : dec.titleEs}
             description={language === 'EN' ? dec.descEn : dec.descEs}
-            initialAnimation={{
-              initial: { opacity: 0, scale: 0.8, rotate: dec.rotate },
-              animate: { opacity: 1, scale: 1, rotate: dec.rotate },
-              transition: { delay: dec.delay, duration: 0.5 }
-            }}
-            style={{ 
-              position: 'absolute', 
-              top: dec.top,
-              bottom: dec.bottom,
-              left: dec.left,
-              right: dec.right,
-              width: dec.width, 
-              zIndex: dec.zIndex
-            }}
+            initialAnimation={dec.initialAnimation}
+            style={dec.style}
           />
         ))}
 
@@ -407,12 +427,8 @@ function ChapterView() {
             quote={language === 'EN' && quoteReal.quoteEn ? quoteReal.quoteEn : (quoteReal.quoteEs || quoteReal.quoteEn)}
             author={quoteReal.author}
             color={postItColor1}
-            style={{ zIndex: 5 }}
-            initialAnimation={{
-              initial: { opacity: 0, scale: 0.8, rotate: 10, y: 0 },
-              animate: { opacity: 1, scale: 1, rotate: -5, y: isMobileView ? 0 : -20 },
-              transition: { delay: 1.2, duration: 0.5 }
-            }}
+            style={POSTIT_1_STYLE}
+            initialAnimation={postIt1Anim}
           />
         )}
         {quoteFictional && (
@@ -420,17 +436,13 @@ function ChapterView() {
             quote={language === 'EN' && quoteFictional.quoteEn ? quoteFictional.quoteEn : (quoteFictional.quoteEs || quoteFictional.quoteEn)}
             author={quoteFictional.author}
             color={postItColor2}
-            style={{ zIndex: 6 }}
-            initialAnimation={{
-              initial: { opacity: 0, scale: 0.8, rotate: -10, y: 0, x: 0 },
-              animate: { opacity: 1, scale: 1, rotate: 8, y: isMobileView ? 10 : 80, x: isMobileView ? 0 : -40 },
-              transition: { delay: 1.4, duration: 0.5 }
-            }}
+            style={POSTIT_2_STYLE}
+            initialAnimation={postIt2Anim}
           />
         )}
       </motion.div>
     );
-  }, [chapter, language, isMobileView, quoteReal, quoteFictional, albumDecoration, randomDecorations, postItColor1, postItColor2]);
+  }, [chapter, language, postIt1Anim, postIt2Anim, quoteReal, quoteFictional, albumDecoration, randomDecorations, postItColor1, postItColor2]);
 
   return (
     <PageWrapper 
@@ -441,7 +453,7 @@ function ChapterView() {
     >
       {chapter && (
         <>
-      {!PERF_LITE && renderSeason()}
+      {!PERF_LITE && <SeasonLayer theme={chapter.theme} />}
       <BackButton />
 
       <div className="editorial-margin left">
@@ -470,6 +482,7 @@ function ChapterView() {
                   <Link 
                     to={`/poem/${poem._id}`} 
                     onMouseEnter={() => prefetchPoem(poem._id)}
+                    onFocus={() => prefetchPoem(poem._id)}
                     style={{ 
                       display: 'flex', 
                       justifyContent: 'space-between',
@@ -516,7 +529,7 @@ function ChapterView() {
                   fontFamily: 'var(--font-sans)',
                   fontSize: '0.9rem',
                   letterSpacing: '0.05em',
-                  transition: 'all 0.3s ease'
+                  transition: 'border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease'
                 }}
               >
                 {showNote ? <FaTimes size={14} /> : <FaPenFancy size={14} />}

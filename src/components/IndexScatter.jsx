@@ -1,26 +1,25 @@
 const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import api from '../api';
 import Sticker from './Sticker';
 import { PERF_LITE } from '../perf';
 
-export const IndexScatter = React.memo(() => {
-  const [randomImages, setRandomImages] = useState([]);
+const EMPTY_IMAGES = [];
 
-  useEffect(() => {
-    if (PERF_LITE) return;
-    async function fetchImages() {
-      try {
-        const count = 5 + Math.floor(Math.random() * 2); // 5 or 6
-        const res = await api.get(`/images/random?count=${count}`);
-        setRandomImages(res.data);
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    fetchImages();
-  }, []);
+export const IndexScatter = React.memo(() => {
+  const { data: randomImages = EMPTY_IMAGES } = useQuery({
+    queryKey: ['index-random-images'],
+    queryFn: async () => {
+      const count = 5 + Math.floor(Math.random() * 2); // 5 or 6
+      const res = await api.get(`/images/random?count=${count}`, { ignoreGlobalError: true });
+      return Array.isArray(res.data) ? res.data : [];
+    },
+    enabled: !PERF_LITE,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 15 * 60 * 1000
+  });
 
   const [positions] = useState(() => {
     return [...Array(20)].map(() => ({
@@ -120,7 +119,7 @@ export const IndexScatter = React.memo(() => {
       return (
         <motion.div key={`washi-${i}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.2 }}
           drag dragConstraints={{ left: -30, right: 30, top: -30, bottom: 30 }} dragElastic={0.4} whileDrag={{ scale: 1.05, cursor: 'grabbing', filter: 'drop-shadow(0 15px 25px rgba(0,0,0,0.4))' }}
-          style={{ position: 'absolute', top: `${top}%`, left: `${left}%`, rotate, width: '120px', height: '25px', backgroundColor: bg, zIndex: 5, cursor: 'grab', backdropFilter: 'blur(2px)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', pointerEvents: 'auto', touchAction: 'none' }} />
+          style={{ position: 'absolute', top: `${top}%`, left: `${left}%`, rotate, width: '120px', height: '25px', backgroundColor: bg, zIndex: 5, cursor: 'grab', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', pointerEvents: 'auto', touchAction: 'none' }} />
       );
     });
   }, [positions]);
@@ -214,7 +213,7 @@ export const IndexScatter = React.memo(() => {
   }, [positions]);
 
   return (
-    PERF_LITE ? null : <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', overflow: 'visible', pointerEvents: 'none', zIndex: 0 }}>
+    PERF_LITE ? null : <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', overflow: 'visible', pointerEvents: 'none', zIndex: 0, contain: 'layout style' }}>
       {coffeeRings}
       {scribbles}
       {indexCards}
@@ -230,6 +229,7 @@ export const IndexScatter = React.memo(() => {
 
 const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
   const [revealed, setRevealed] = useState(false);
+  const [entranceDelay] = useState(() => 0.2 + Math.random() * 0.5);
   const rectRef = React.useRef(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -258,7 +258,7 @@ const PolaroidScatter = React.memo(({ top, left, rotate, index, image }) => {
   
 
   return (
-    <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.2 + Math.random() * 0.5 }}
+    <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: entranceDelay }}
       drag dragConstraints={{ left: -30, right: 30, top: -30, bottom: 30 }} dragElastic={0.4} whileDrag={{ scale: 1.1, zIndex: 100, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' }}
       onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 
+const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+
 const IntermissionSouvenir = React.memo(({ src, alt, title, description, initialAnimation, style, className, draggable = true }) => {
   const [isOpen, setIsOpen] = useState(false);
   const hasOpened = React.useRef(false);
@@ -38,7 +40,7 @@ const IntermissionSouvenir = React.memo(({ src, alt, title, description, initial
         dragElastic={draggable ? 0.2 : undefined}
         whileDrag={draggable ? { scale: 1.1, cursor: 'grabbing', filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))' } : undefined}
         onClick={handleOpen}
-        whileHover={{ scale: 1.05, filter: 'brightness(1.1)' }}
+        whileHover={isHoverSupported ? { scale: 1.05, filter: 'brightness(1.1)' } : undefined}
         className={className}
       >
         <motion.img 
@@ -79,13 +81,10 @@ const ScatteredModal = ({ src, alt, title, description, className, onClose }) =>
 
 
   const handleMouseMove = (event) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const mouseX = event.clientX - rect.left;
-    const mouseY = event.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    x.set((mouseX - centerX) / centerX * 100);
-    y.set((mouseY - centerY) / centerY * 100);
+    const centerX = window.innerWidth * 0.5;
+    const centerY = window.innerHeight * 0.5;
+    x.set(((event.clientX - centerX) / centerX) * 100);
+    y.set(((event.clientY - centerY) / centerY) * 100);
   };
 
   const handleMouseLeave = () => {

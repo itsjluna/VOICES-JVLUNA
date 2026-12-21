@@ -14,7 +14,6 @@ import PageWrapper from './PageWrapper';
 import BackButton from './BackButton';
 
 const ticketTypes = ['plane', 'train', 'train-cherry', 'bus'];
-const accentColors = ['#e63946', '#2a9d8f', '#e9c46a', '#f4a261', '#264653', '#8338ec', '#ff006e', '#fb8500', '#023047', '#8ecae6'];
 
 const souvenirs = [
   { src: '/souvenirs/conepine.webp', titleEn: 'Fallen Pinecone', titleEs: 'Cono de Pino Caído', descEn: 'A dry pinecone.', descEs: 'Un cono de pino seco.' },
@@ -92,7 +91,11 @@ function IntermissionView() {
     }
   }, [ticketType]);
 
+  const hasIntermission = Boolean(intermission);
+
+  // Defer external IP lookup until intermission entry loads so primary content gets priority bandwidth
   useEffect(() => {
+    if (!hasIntermission) return;
     try {
       if (sessionStorage.getItem('visitor_ip_label')) return;
     } catch {}
@@ -104,14 +107,14 @@ function IntermissionView() {
         const label = `IP: ${data.ip}`;
         try { sessionStorage.setItem('visitor_ip_label', label); } catch {}
         if (!cancelled) setPassenger(label);
-      } catch (err) {
+      } catch {
         if (!cancelled) setPassenger('UNKNOWN TRAVELER');
       }
     }
 
     fetchIp();
     return () => { cancelled = true; };
-  }, []);
+  }, [hasIntermission]);
 
   return (
     <PageWrapper 

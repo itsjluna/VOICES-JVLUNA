@@ -14,7 +14,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
       
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: Math.random() * 0.4 + 0.5, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(0px 3px 5px rgba(255,255,255,0.25))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: Math.random() * 0.4 + 0.5, transform: `rotate(${rotate}deg)` }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Classic Snowflake
             <>
@@ -52,8 +52,17 @@ export const SeasonDebris = React.memo(({ theme }) => {
                <path d="M50 5 L55 40 L90 45 L55 50 L50 85 L45 50 L10 45 L45 40 Z" fill="#ffffff" opacity="0.9"/>
             </>
           ) : (
-            // Simple Snowball / Bokeh
-            <circle cx="50" cy="50" r="25" fill="#f8f9fa" opacity="0.6" filter="blur(2px)" />
+            // Simple Snowball / Bokeh (soft radial gradient replaces per-element blur filter)
+            <>
+              <defs>
+                <radialGradient id={`bokeh-${i}`}>
+                  <stop offset="0%" stopColor="#f8f9fa" stopOpacity="0.95" />
+                  <stop offset="72%" stopColor="#f8f9fa" stopOpacity="0.7" />
+                  <stop offset="100%" stopColor="#f8f9fa" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="50" cy="50" r="28" fill={`url(#bokeh-${i})`} opacity="0.65" />
+            </>
           )}
         </svg>
       );
@@ -71,7 +80,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
       
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.15))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)` }} viewBox="0 0 100 100">
           {type > 0.75 ? (
             // Magnolia (Pink, larger and lusher)
             <g transform="scale(1.2) translate(-8, -8)">
@@ -125,7 +134,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
 
       return (
-        <svg key={`summer-${i}`} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(2px 5px 6px rgba(0,0,0,0.2))' }} viewBox="0 0 100 100">
+        <svg key={`summer-${i}`} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)` }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Starfish (Round and soft)
             <>
@@ -222,7 +231,7 @@ export const SeasonDebris = React.memo(({ theme }) => {
       const type = Math.random();
 
       return (
-        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(3px 5px 6px rgba(0,0,0,0.25))' }} viewBox="0 0 100 100">
+        <svg key={i} width={size} height={size} style={{ position: 'absolute', top: `${top}vh`, left: `${left}vw`, opacity: 0.95, transform: `rotate(${rotate}deg)` }} viewBox="0 0 100 100">
           {type > 0.8 ? (
             // Rich Maple Leaf
             <>
@@ -284,8 +293,19 @@ export const SeasonDebris = React.memo(({ theme }) => {
     }
   };
 
+  const containerShadow =
+    theme === 'winter'
+      ? 'drop-shadow(0px 3px 5px rgba(255,255,255,0.25))'
+      : theme === 'spring'
+        ? 'drop-shadow(2px 4px 6px rgba(0,0,0,0.15))'
+        : theme === 'summer'
+          ? 'drop-shadow(2px 5px 6px rgba(0,0,0,0.2))'
+          : theme === 'autumn'
+            ? 'drop-shadow(3px 5px 6px rgba(0,0,0,0.25))'
+            : undefined;
+
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 0, overflow: 'hidden', contain: 'strict' }}>
+    <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 0, overflow: 'hidden', contain: 'strict', filter: containerShadow, transform: 'translateZ(0)' }}>
       {renderDebris()}
     </div>
   );

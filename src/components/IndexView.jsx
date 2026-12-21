@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaBookOpen, FaTicketAlt, FaSun, FaMoon, FaStickyNote, FaCloud, FaCloudRain, FaSnowflake, FaEye, FaEyeSlash, FaFilter, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
@@ -13,6 +13,211 @@ import PageWrapper from './PageWrapper';
 const isHoverSupported = typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
 const WEATHER_CACHE_KEY = 'local_weather_cache_v1';
 const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
+
+const THEME_FILTER_OPTIONS = [
+  { id: 'all', en: 'ALL ENTRIES', es: 'TODAS LAS ENTRADAS' },
+  { id: 'winter', en: 'WINTER', es: 'INVIERNO' },
+  { id: 'spring', en: 'SPRING', es: 'PRIMAVERA' },
+  { id: 'summer', en: 'SUMMER', es: 'VERANO' },
+  { id: 'autumn', en: 'AUTUMN', es: 'OTOÑO' },
+  { id: 'intermissions', en: 'INTERMISSIONS', es: 'INTERMEDIOS' }
+];
+
+const CLOUD_PATHS = [
+  "M 30 50 A 15 15 0 0 1 30 20 A 25 25 0 0 1 75 10 A 20 20 0 0 1 110 25 A 15 15 0 0 1 110 50 Z",
+  "M 35 55 A 18 18 0 0 1 35 19 A 28 28 0 0 1 85 7 A 22 22 0 0 1 120 25 A 18 18 0 0 1 120 55 Z",
+  "M 40 60 A 20 20 0 0 1 40 20 A 30 30 0 0 1 100 20 A 20 20 0 0 1 100 60 Z"
+];
+
+const IndexSky = React.memo(function IndexSky({ localWeather, showSky, isDaytime, isDawn, isSunset }) {
+  const weatherSvgRef = useRef(null);
+
+  // Pause SMIL animations when sky is hidden or browser tab is backgrounded
+  useEffect(() => {
+    const sync = () => {
+      const svg = weatherSvgRef.current;
+      if (!svg) return;
+      try {
+        if (!showSky || document.hidden) svg.pauseAnimations?.();
+        else svg.unpauseAnimations?.();
+      } catch {}
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [showSky, localWeather]);
+
+  let skyGradientBase = 'linear-gradient(to bottom, rgba(10, 25, 47, 0.6) 0%, rgba(10, 25, 47, 0) 100%)';
+  let skyIcon = <FaMoon />;
+  if (isDawn) {
+    skyGradientBase = 'linear-gradient(to bottom, rgba(255, 183, 178, 0.6) 0%, rgba(255, 183, 178, 0) 100%)';
+    skyIcon = <FaSun />;
+  } else if (isSunset) {
+    skyGradientBase = 'linear-gradient(to bottom, rgba(255, 154, 118, 0.6) 0%, rgba(255, 154, 118, 0) 100%)';
+    skyIcon = <FaSun />;
+  } else if (isDaytime) {
+    skyGradientBase = 'linear-gradient(to bottom, rgba(135, 206, 235, 0.6) 0%, rgba(135, 206, 235, 0) 100%)';
+    skyIcon = <FaSun />;
+  }
+
+  let skyGradientWeather = 'transparent';
+  if (localWeather === 'cloudy') {
+    skyIcon = <FaCloud />;
+    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(150, 160, 170, 0.7) 0%, rgba(200, 210, 220, 0) 100%)' : 'linear-gradient(to bottom, rgba(30, 40, 50, 0.8) 0%, rgba(30, 40, 50, 0) 100%)';
+  } else if (localWeather === 'rain') {
+    skyIcon = <FaCloudRain />;
+    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(100, 120, 140, 0.8) 0%, rgba(140, 160, 180, 0) 100%)' : 'linear-gradient(to bottom, rgba(15, 20, 30, 0.9) 0%, rgba(15, 20, 30, 0) 100%)';
+  } else if (localWeather === 'snow') {
+    skyIcon = <FaSnowflake />;
+    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(180, 190, 200, 0.7) 0%, rgba(220, 230, 240, 0) 100%)' : 'linear-gradient(to bottom, rgba(40, 50, 60, 0.8) 0%, rgba(40, 50, 60, 0) 100%)';
+  }
+
+  const weatherEffects = useMemo(() => {
+    if (localWeather === 'loading' || PERF_LITE) return null;
+
+    const elements = [];
+
+    if (localWeather === 'clear' && (!isDaytime && !isDawn && !isSunset)) {
+      elements.push(
+        Array.from({ length: 40 }, (_, i) => {
+          const cx = Math.random() * 100;
+          const cy = Math.random() * 80;
+          const r = Math.random() * 1.5 + 0.5;
+          const dur = Math.random() * 4 + 2;
+          return (
+            <circle key={`star-${i}`} cx={`${cx}%`} cy={`${cy}%`} r={r} fill="#fff">
+              <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur={`${dur}s`} repeatCount="indefinite" />
+            </circle>
+          );
+        })
+      );
+    }
+
+    if (localWeather === 'cloudy' || localWeather === 'rain' || localWeather === 'snow' || (localWeather === 'clear' && (isDaytime || isDawn || isSunset))) {
+      const cloudCount = (localWeather === 'cloudy' || localWeather === 'rain' || localWeather === 'snow') ? 6 : 2;
+      const opacity = localWeather === 'clear' ? 0.3 : (isDaytime ? 0.5 : 0.25);
+      elements.push(
+        Array.from({ length: cloudCount }, (_, i) => {
+          const scale = Math.random() * 1.25 + 0.75;
+          const dur = Math.random() * 120 + 180;
+          const begin = Math.random() * 120;
+          const y = Math.random() * 200 - 20;
+          return (
+            <g key={`cloud-${i}`}>
+              <animateTransform attributeName="transform" type="translate" from={`-300 ${y}`} to={`2000 ${y}`} dur={`${dur}s`} begin={`-${begin}s`} repeatCount="indefinite" />
+              <path d={CLOUD_PATHS[i % 3]} fill="#fff" opacity={opacity} transform={`scale(${scale})`} />
+            </g>
+          );
+        })
+      );
+    }
+
+    if (localWeather === 'rain') {
+      elements.push(
+        Array.from({ length: 45 }, (_, i) => {
+          const left = Math.random() * 120 - 10;
+          const dur = Math.random() * 0.8 + 0.6;
+          const delay = Math.random() * 5;
+          const width = Math.random() * 0.5 + 0.5;
+          const opacity = Math.random() * 0.3 + 0.1;
+          return (
+            <g key={`rain-${i}`}>
+              <line stroke="#a0c0d0" strokeWidth={width} opacity={opacity}>
+                <animate attributeName="x1" from={`${left}%`} to={`${left - 20}%`} dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="y1" from="-10%" to="110%" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="x2" from={`${left - 5}%`} to={`${left - 25}%`} dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="y2" from="10%" to="130%" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+              </line>
+              <ellipse cx={`${left - 15}%`} cy="95%" rx="1" ry="0.5" fill="none" stroke="#a0c0d0" strokeWidth="1" opacity="0">
+                <animate attributeName="opacity" values="0; 0.5; 0" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="rx" values="0; 10; 20" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="ry" values="0; 2.5; 5" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+              </ellipse>
+            </g>
+          );
+        })
+      );
+    }
+
+    if (localWeather === 'snow') {
+      elements.push(
+        <g key="snow-group">
+          <defs>
+            <radialGradient id="index-snow-glow">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="55%" stopColor="#ffffff" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {Array.from({ length: 80 }, (_, i) => {
+            const dur = Math.random() * 10 + 8;
+            const cx = Math.random() * 100;
+            const r = (Math.random() * 2.5 + 1) * 1.5;
+            const sway = Math.random() * 8 + 3;
+            const opacity = Math.random() * 0.6 + 0.2;
+            const delay = Math.random() * dur;
+            return (
+              <circle key={`snow-${i}`} cx={`${cx}%`} cy="-10%" r={r} fill="url(#index-snow-glow)" opacity={opacity}>
+                <animate attributeName="cy" from="-10%" to="110%" dur={`${dur}s`} begin={`-${delay}s`} repeatCount="indefinite" />
+                <animate attributeName="cx" values={`${cx}%; ${cx + sway}%; ${cx - sway / 2}%; ${cx}%`} dur={`${dur * 0.65}s`} begin={`-${delay}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.333; 0.666; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <animate attributeName="opacity" values={`${opacity}; ${opacity * 0.3}; ${opacity}`} dur={`${dur * 0.5}s`} begin={`-${delay}s`} repeatCount="indefinite" />
+              </circle>
+            );
+          })}
+        </g>
+      );
+    }
+
+    return elements;
+  }, [localWeather, isDaytime, isDawn, isSunset]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 2 }}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '40vh',
+        background: skyGradientBase,
+        zIndex: 0,
+        pointerEvents: 'none',
+        contain: 'strict',
+        WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 50%, transparent 100%)',
+        maskImage: 'linear-gradient(to bottom, black 0%, black 50%, transparent 100%)'
+      }}
+    >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: localWeather === 'loading' ? 0 : 1, background: skyGradientWeather }}
+        transition={{ duration: 2, ease: "easeInOut" }}
+        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+      />
+
+      <motion.svg
+        ref={weatherSvgRef}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: localWeather === 'loading' || !showSky ? 0 : 1 }}
+        transition={{ duration: 2, ease: "easeInOut" }}
+        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+      >
+        {weatherEffects}
+      </motion.svg>
+
+      <motion.div
+        className={(localWeather === 'clear' || localWeather === 'loading') && !PERF_LITE ? 'sky-icon-spin' : undefined}
+        animate={{ opacity: showSky ? 0.15 : 0 }}
+        transition={{ duration: 0.6, ease: "linear" }}
+        style={{ position: 'absolute', top: '15vh', right: '15vw', fontSize: '3.5rem', color: 'var(--text-color)', opacity: 0.15 }}
+      >
+        {skyIcon}
+      </motion.div>
+    </motion.div>
+  );
+});
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -46,7 +251,6 @@ function IndexView() {
   });
   const [showSky, setShowSky] = useState(true);
   const [showQuote, setShowQuote] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
   const [isExtraSmall, setIsExtraSmall] = useState(window.innerWidth < 325);
   const { language } = useLanguage();
   const queryClient = useQueryClient();
@@ -56,7 +260,6 @@ function IndexView() {
     const handleResize = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        setIsMobile(window.innerWidth < 600);
         setIsExtraSmall(window.innerWidth < 325);
       }, 120);
     };
@@ -75,35 +278,10 @@ function IndexView() {
   }, [showQuote, showSky]);
 
   // Time of day logic
-  const hour = new Date().getHours();
+  const hour = useMemo(() => new Date().getHours(), []);
   const isDaytime = hour >= 6 && hour < 18;
   const isDawn = hour >= 5 && hour <= 7;
   const isSunset = hour >= 17 && hour <= 19;
-
-  let skyGradientBase = 'linear-gradient(to bottom, rgba(10, 25, 47, 0.6) 0%, rgba(10, 25, 47, 0) 100%)';
-  let skyIcon = <FaMoon />;
-  if (isDawn) {
-    skyGradientBase = 'linear-gradient(to bottom, rgba(255, 183, 178, 0.6) 0%, rgba(255, 183, 178, 0) 100%)';
-    skyIcon = <FaSun />;
-  } else if (isSunset) {
-    skyGradientBase = 'linear-gradient(to bottom, rgba(255, 154, 118, 0.6) 0%, rgba(255, 154, 118, 0) 100%)';
-    skyIcon = <FaSun />;
-  } else if (isDaytime) {
-    skyGradientBase = 'linear-gradient(to bottom, rgba(135, 206, 235, 0.6) 0%, rgba(135, 206, 235, 0) 100%)';
-    skyIcon = <FaSun />;
-  }
-
-  let skyGradientWeather = 'transparent';
-  if (localWeather === 'cloudy') {
-    skyIcon = <FaCloud />;
-    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(150, 160, 170, 0.7) 0%, rgba(200, 210, 220, 0) 100%)' : 'linear-gradient(to bottom, rgba(30, 40, 50, 0.8) 0%, rgba(30, 40, 50, 0) 100%)';
-  } else if (localWeather === 'rain') {
-    skyIcon = <FaCloudRain />;
-    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(100, 120, 140, 0.8) 0%, rgba(140, 160, 180, 0) 100%)' : 'linear-gradient(to bottom, rgba(15, 20, 30, 0.9) 0%, rgba(15, 20, 30, 0) 100%)';
-  } else if (localWeather === 'snow') {
-    skyIcon = <FaSnowflake />;
-    skyGradientWeather = isDaytime ? 'linear-gradient(to bottom, rgba(180, 190, 200, 0.7) 0%, rgba(220, 230, 240, 0) 100%)' : 'linear-gradient(to bottom, rgba(40, 50, 60, 0.8) 0%, rgba(40, 50, 60, 0) 100%)';
-  }
 
   const { data: chapters = [], isLoading } = useQuery({
     queryKey: ['chapters', 'lean'],
@@ -113,9 +291,13 @@ function IndexView() {
     }
   });
 
+  // Defer external geolocation/weather calls so index chapters load with priority bandwidth
   useEffect(() => {
     if (localWeather !== 'loading') return;
     let cancelled = false;
+    let idleId = null;
+    let timerId = null;
+
     async function fetchWeather() {
       try {
         const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
@@ -140,109 +322,21 @@ function IndexView() {
         console.error('Error fetching weather:', err);
       }
     }
-    fetchWeather();
-    return () => { cancelled = true; };
-  }, [localWeather]);
 
-  const stars = useMemo(() => [...Array(40)].map((_, i) => ({
-    cx: Math.random() * 100,
-    cy: Math.random() * 80,
-    r: Math.random() * 1.5 + 0.5,
-    dur: Math.random() * 4 + 2
-  })), []);
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(() => { if (!cancelled) fetchWeather(); }, { timeout: 600 });
+    } else {
+      timerId = setTimeout(() => { if (!cancelled) fetchWeather(); }, 300);
+    }
 
-  const clouds = useMemo(() => {
-    return [...Array(6)].map((_, i) => ({
-      d: [
-        "M 30 50 A 15 15 0 0 1 30 20 A 25 25 0 0 1 75 10 A 20 20 0 0 1 110 25 A 15 15 0 0 1 110 50 Z",
-        "M 35 55 A 18 18 0 0 1 35 19 A 28 28 0 0 1 85 7 A 22 22 0 0 1 120 25 A 18 18 0 0 1 120 55 Z",
-        "M 40 60 A 20 20 0 0 1 40 20 A 30 30 0 0 1 100 20 A 20 20 0 0 1 100 60 Z"
-      ][i % 3],
-      scale: Math.random() * 1.25 + 0.75,
-      dur: Math.random() * 120 + 180, // Slower clouds
-      begin: Math.random() * 120,
-      y: Math.random() * 200 - 20
-    }));
-  }, []);
-
-  const rain = useMemo(() => [...Array(45)].map((_, i) => ({
-    left: Math.random() * 120 - 10,
-    dur: Math.random() * 0.8 + 0.6,
-    delay: Math.random() * 5,
-    width: Math.random() * 0.5 + 0.5,
-    opacity: Math.random() * 0.3 + 0.1
-  })), []);
-
-  const snow = useMemo(() => [...Array(80)].map((_, i) => {
-    const dur = Math.random() * 10 + 8;
-    return {
-      cx: Math.random() * 100,
-      r: Math.random() * 2.5 + 1,
-      dur: dur,
-      sway: Math.random() * 8 + 3,
-      opacity: Math.random() * 0.6 + 0.2,
-      delay: Math.random() * dur
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) clearTimeout(timerId);
     };
-  }), []);
-
-  const weatherEffects = useMemo(() => {
-    if (localWeather === 'loading' || PERF_LITE) return null;
-
-    const elements = [];
-
-    if (localWeather === 'clear' && (!isDaytime && !isDawn && !isSunset)) {
-      elements.push(stars.map((s, i) => (
-        <circle key={`star-${i}`} cx={`${s.cx}%`} cy={`${s.cy}%`} r={s.r} fill="#fff">
-          <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur={`${s.dur}s`} repeatCount="indefinite" />
-        </circle>
-      )));
-    }
-
-    if (localWeather === 'cloudy' || localWeather === 'rain' || localWeather === 'snow' || (localWeather === 'clear' && (isDaytime || isDawn || isSunset))) {
-      const cloudCount = (localWeather === 'cloudy' || localWeather === 'rain' || localWeather === 'snow') ? 6 : 2;
-      const opacity = localWeather === 'clear' ? 0.3 : (isDaytime ? 0.5 : 0.25);
-      elements.push(clouds.slice(0, cloudCount).map((c, i) => (
-        <g key={`cloud-${i}`}>
-          <animateTransform attributeName="transform" type="translate" from={`-300 ${c.y}`} to={`2000 ${c.y}`} dur={`${c.dur}s`} begin={`-${c.begin}s`} repeatCount="indefinite" />
-          <path d={c.d} fill="#fff" opacity={opacity} transform={`scale(${c.scale})`} />
-        </g>
-      )));
-    }
-
-    if (localWeather === 'rain') {
-      elements.push(rain.map((r, i) => (
-        <g key={`rain-${i}`}>
-          <line stroke="#a0c0d0" strokeWidth={r.width} opacity={r.opacity}>
-            <animate attributeName="x1" from={`${r.left}%`} to={`${r.left - 20}%`} dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-            <animate attributeName="y1" from="-10%" to="110%" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-            <animate attributeName="x2" from={`${r.left - 5}%`} to={`${r.left - 25}%`} dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-            <animate attributeName="y2" from="10%" to="130%" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-          </line>
-          <ellipse cx={`${r.left - 15}%`} cy="95%" rx="1" ry="0.5" fill="none" stroke="#a0c0d0" strokeWidth="1" opacity="0">
-            <animate attributeName="opacity" values="0; 0.5; 0" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-            <animate attributeName="rx" values="0; 10; 20" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-            <animate attributeName="ry" values="0; 2.5; 5" dur={`${r.dur}s`} begin={`${r.delay}s`} repeatCount="indefinite" />
-          </ellipse>
-        </g>
-      )));
-    }
-
-    if (localWeather === 'snow') {
-      elements.push(
-        <g key="snow-group" filter="drop-shadow(0 0 2px rgba(255,255,255,0.8))">
-          {snow.map((s, i) => (
-            <circle key={`snow-${i}`} cx={`${s.cx}%`} cy="-10%" r={s.r} fill="#fff" opacity={s.opacity}>
-              <animate attributeName="cy" from="-10%" to="110%" dur={`${s.dur}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
-              <animate attributeName="cx" values={`${s.cx}%; ${s.cx + s.sway}%; ${s.cx - s.sway/2}%; ${s.cx}%`} dur={`${s.dur * 0.65}s`} begin={`-${s.delay}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0; 0.333; 0.666; 1" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1; 0.42 0 0.58 1" />
-              <animate attributeName="opacity" values={`${s.opacity}; ${s.opacity * 0.3}; ${s.opacity}`} dur={`${s.dur * 0.5}s`} begin={`-${s.delay}s`} repeatCount="indefinite" />
-            </circle>
-          ))}
-        </g>
-      );
-    }
-    
-    return elements;
-  }, [localWeather, isDaytime, isDawn, isSunset, stars, clouds, rain, snow]);
+  }, [localWeather]);
 
   const tabChapters = useMemo(
     () => chapters.filter(c => (activeTab === 'poetry' ? !c.isVent : c.isVent)),
@@ -255,18 +349,30 @@ function IndexView() {
     return tabChapters.filter(c => c.theme === activeTheme && !c.isIntermission);
   }, [tabChapters, activeTab, activeTheme]);
 
-  const prefetchChapter = useCallback((chapterId) => {
+  const prefetchEntry = useCallback((chapter) => {
     if (!isHoverSupported) return;
-    queryClient.prefetchQuery({
-      queryKey: ['chapter', chapterId],
-      queryFn: async () => {
-        const [chapRes, poemRes] = await Promise.all([
-          api.get(`/chapters/${chapterId}`),
-          api.get(`/poems?chapterId=${chapterId}&lean=true`)
-        ]);
-        return { chapter: chapRes.data, poems: poemRes.data };
-      }
-    });
+    if (chapter.isIntermission) {
+      queryClient.prefetchQuery({
+        queryKey: ['intermission', chapter._id],
+        queryFn: async () => (await api.get(`/chapters/${chapter._id}`)).data
+      });
+    } else if (chapter.isVent) {
+      queryClient.prefetchQuery({
+        queryKey: ['vent', chapter._id],
+        queryFn: async () => (await api.get(`/chapters/${chapter._id}`)).data
+      });
+    } else {
+      queryClient.prefetchQuery({
+        queryKey: ['chapter', chapter._id],
+        queryFn: async () => {
+          const [chapRes, poemRes] = await Promise.all([
+            api.get(`/chapters/${chapter._id}`),
+            api.get(`/poems?chapterId=${chapter._id}&lean=true`)
+          ]);
+          return { chapter: chapRes.data, poems: poemRes.data };
+        }
+      });
+    }
   }, [queryClient]);
 
   return (
@@ -306,48 +412,13 @@ function IndexView() {
       <IndexScatter />
       
       {/* Full-width Sky Background */}
-      <motion.div 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 2 }}
-        style={{ 
-          position: 'fixed', 
-          top: 0, 
-          left: 0, 
-          width: '100vw', 
-          height: '40vh', 
-          background: skyGradientBase, 
-          zIndex: 0,
-          pointerEvents: 'none',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 50%, transparent 100%)',
-          maskImage: 'linear-gradient(to bottom, black 0%, black 50%, transparent 100%)'
-        }}
-      >
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: localWeather === 'loading' ? 0 : 1, background: skyGradientWeather }}
-          transition={{ duration: 2, ease: "easeInOut" }}
-          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-        />
-
-        <motion.svg 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: localWeather === 'loading' || !showSky ? 0 : 1 }}
-          transition={{ duration: 2, ease: "easeInOut" }}
-          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-        >
-          {weatherEffects}
-        </motion.svg>
-
-        <motion.div 
-          className={(localWeather === 'clear' || localWeather === 'loading') && !PERF_LITE ? 'sky-icon-spin' : undefined}
-          animate={{ opacity: showSky ? 0.15 : 0 }} 
-          transition={{ duration: 0.6, ease: "linear" }}
-          style={{ position: 'absolute', top: '15vh', right: '15vw', fontSize: '3.5rem', color: 'var(--text-color)', opacity: 0.15 }}
-        >
-          {skyIcon}
-        </motion.div>
-      </motion.div>
+      <IndexSky
+        localWeather={localWeather}
+        showSky={showSky}
+        isDaytime={isDaytime}
+        isDawn={isDawn}
+        isSunset={isSunset}
+      />
 
       {/* Main Content Card */}
       <div className="glass-panel" style={{
@@ -393,7 +464,7 @@ function IndexView() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <FaChevronLeft size={10} style={{ opacity: activeTab === 'poetry' ? 1 : 0, transition: 'opacity 0.3s' }} />
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: activeTab === 'poetry' ? 'var(--text-color)' : 'transparent', border: '1px solid var(--text-color)', transition: 'all 0.3s' }} />
+                <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: activeTab === 'poetry' ? 'var(--text-color)' : 'transparent', border: '1px solid var(--text-color)', transition: 'background-color 0.3s, border-color 0.3s' }} />
                 <FaChevronRight size={10} style={{ opacity: activeTab === 'poetry' ? 1 : 0, transition: 'opacity 0.3s' }} />
               </div>
             </motion.div>
@@ -424,7 +495,7 @@ function IndexView() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <FaChevronLeft size={10} style={{ opacity: activeTab === 'vents' ? 1 : 0, transition: 'opacity 0.3s' }} />
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: activeTab === 'vents' ? 'var(--text-color)' : 'transparent', border: '1px solid var(--text-color)', transition: 'all 0.3s' }} />
+                <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: activeTab === 'vents' ? 'var(--text-color)' : 'transparent', border: '1px solid var(--text-color)', transition: 'background-color 0.3s, border-color 0.3s' }} />
                 <FaChevronRight size={10} style={{ opacity: activeTab === 'vents' ? 1 : 0, transition: 'opacity 0.3s' }} />
               </div>
             </motion.div>
@@ -492,14 +563,7 @@ function IndexView() {
                         minWidth: '200px'
                       }}
                     >
-                      {[
-                        { id: 'all', en: 'ALL ENTRIES', es: 'TODAS LAS ENTRADAS' },
-                        { id: 'winter', en: 'WINTER', es: 'INVIERNO' },
-                        { id: 'spring', en: 'SPRING', es: 'PRIMAVERA' },
-                        { id: 'summer', en: 'SUMMER', es: 'VERANO' },
-                        { id: 'autumn', en: 'AUTUMN', es: 'OTOÑO' },
-                        { id: 'intermissions', en: 'INTERMISSIONS', es: 'INTERMEDIOS' }
-                      ].map((theme) => (
+                      {THEME_FILTER_OPTIONS.map((theme) => (
                         <div 
                           key={theme.id}
                           onClick={() => { setActiveTheme(theme.id); setIsDropdownOpen(false); }}
@@ -513,7 +577,7 @@ function IndexView() {
                             fontSize: '0.85rem',
                             letterSpacing: '0.1em',
                             textTransform: 'uppercase',
-                            transition: 'all 0.2s ease'
+                            transition: 'background-color 0.2s ease, color 0.2s ease'
                           }}
                           onMouseEnter={(e) => {
                             if (activeTheme !== theme.id) {
@@ -585,11 +649,8 @@ function IndexView() {
                 <motion.div variants={itemVariants} key={chapter._id} style={{ marginBottom: '1.5rem' }}>
                   <Link 
                     to={linkPath} 
-                    onMouseEnter={() => {
-                      if (!isInt && !isVent) {
-                        prefetchChapter(chapter._id);
-                      }
-                    }}
+                    onMouseEnter={() => prefetchEntry(chapter)}
+                    onFocus={() => prefetchEntry(chapter)}
                     style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}
                     className="index-item"
                   >

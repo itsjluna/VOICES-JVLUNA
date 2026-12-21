@@ -1,4 +1,20 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
+
+const useSvgVisibilityPause = (svgRef) => {
+  useEffect(() => {
+    const sync = () => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      try {
+        if (document.hidden) svg.pauseAnimations?.();
+        else svg.unpauseAnimations?.();
+      } catch {}
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [svgRef]);
+};
 
 const FLIGHT_PATHS = [
   { id: 'f1', d: "M 200 800 Q 500 200 900 600", dur: 12, delay: 0 },
@@ -31,6 +47,9 @@ const CHERRY_PATHS = [
 
 // PLANE: Flight Trajectories (Arcs, Take-offs, and Landings)
 const PlaneTrajectories = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const mapDots = useMemo(() => (
     Array.from({ length: 50 }, (_, i) => (
       <circle key={`dot-${i}`} cx={Math.random() * 1920} cy={Math.random() * 1080} r="2" fill="var(--text-color)" opacity="0.2" />
@@ -70,7 +89,7 @@ const PlaneTrajectories = React.memo(() => {
   ), []);
 
   return (
-    <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
+    <svg ref={svgRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
       {/* Subtle Lat/Long Grid */}
       <pattern id="latlong-grid" width="100" height="100" patternUnits="userSpaceOnUse">
         <path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--text-color)" strokeWidth="1" opacity="0.05"/>
@@ -84,6 +103,9 @@ const PlaneTrajectories = React.memo(() => {
 
 // TRAIN: Metro Control Room Map (Geometric & Geography-like)
 const TrainMetro = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const metroNetwork = useMemo(() => (
     METRO_PATHS.map((line) => (
       <g key={line.id}>
@@ -117,7 +139,7 @@ const TrainMetro = React.memo(() => {
   ), []);
 
   return (
-    <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
+    <svg ref={svgRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
       <pattern id="metro-grid" width="80" height="80" patternUnits="userSpaceOnUse">
         <path d="M 80 0 L 0 0 0 80" fill="none" stroke="var(--text-color)" strokeWidth="1" opacity="0.03"/>
       </pattern>
@@ -129,6 +151,9 @@ const TrainMetro = React.memo(() => {
 
 // BUS: Intercity Coach Network (Geometric Interstate Topology)
 const BusHighway = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const coachNetwork = useMemo(() => (
     COACH_ROUTES.map((route) => (
       <g key={route.id}>
@@ -161,7 +186,7 @@ const BusHighway = React.memo(() => {
   ), []);
 
   return (
-    <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
+    <svg ref={svgRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
       <pattern id="hex-grid" width="60" height="103.923" patternUnits="userSpaceOnUse" patternTransform="scale(0.5)">
         <path d="M30 0 L60 17.32 L60 51.96 L30 69.28 L0 51.96 L0 17.32 Z" fill="none" stroke="var(--text-color)" strokeWidth="1" opacity="0.04"/>
         <path d="M30 103.92 L60 86.6 L60 51.96 L30 69.28 L0 51.96 L0 86.6 Z" fill="none" stroke="var(--text-color)" strokeWidth="1" opacity="0.04"/>
@@ -174,6 +199,9 @@ const BusHighway = React.memo(() => {
 
 // TRAIN CHERRY: Metro Control Room Map with Cherry Yum Yum scattered
 const TrainCherry = React.memo(() => {
+  const svgRef = useRef(null);
+  useSvgVisibilityPause(svgRef);
+
   const metroNetwork = useMemo(() => (
     CHERRY_PATHS.map((line) => (
       <g key={line.id}>
@@ -194,20 +222,25 @@ const TrainCherry = React.memo(() => {
   ), []);
 
   const cherries = useMemo(() => (
-    Array.from({ length: 15 }, (_, i) => (
-      <svg key={`cherry-${i}`} x={Math.random() * 1920 - 50} y={Math.random() * 1080 - 50} width="60" height="60" viewBox="0 0 64 64" opacity="0.3" transform={`rotate(${Math.random() * 360})`}>
-        <path d="M 32 30 Q 30 10 45 5" fill="none" stroke="#2d6a4f" strokeWidth="3" strokeLinecap="round" />
-        <path d="M 32 30 Q 20 15 15 10" fill="none" stroke="#2d6a4f" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="20" cy="45" r="12" fill="#ff0a54" />
-        <circle cx="45" cy="40" r="10" fill="#ff0a54" />
-        <path d="M 15 40 Q 20 35 25 45" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
-        <path d="M 40 35 Q 45 32 50 40" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
-      </svg>
-    ))
+    Array.from({ length: 15 }, (_, i) => {
+      const cx = (Math.random() * 1920 - 50).toFixed(1);
+      const cy = (Math.random() * 1080 - 50).toFixed(1);
+      const rot = (Math.random() * 360).toFixed(1);
+      return (
+        <g key={`cherry-${i}`} opacity="0.3" transform={`translate(${cx}, ${cy}) scale(0.9375) rotate(${rot} 32 32)`}>
+          <path d="M 32 30 Q 30 10 45 5" fill="none" stroke="#2d6a4f" strokeWidth="3" strokeLinecap="round" />
+          <path d="M 32 30 Q 20 15 15 10" fill="none" stroke="#2d6a4f" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="20" cy="45" r="12" fill="#ff0a54" />
+          <circle cx="45" cy="40" r="10" fill="#ff0a54" />
+          <path d="M 15 40 Q 20 35 25 45" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
+          <path d="M 40 35 Q 45 32 50 40" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
+        </g>
+      );
+    })
   ), []);
 
   return (
-    <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
+    <svg ref={svgRef} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} preserveAspectRatio="xMidYMid slice" viewBox="0 0 1920 1080">
       <rect width="100%" height="100%" fill="var(--bg-color)" opacity="0.5" />
       {metroNetwork}
       {cherries}
