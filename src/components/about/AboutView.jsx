@@ -2,14 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import {
-  FaPenFancy,
-  FaTimes,
-  FaIdCard,
-  FaArrowRight,
-  FaPlay
-} from 'react-icons/fa';
-import { FiHeart, FiMessageCircle, FiShare2 } from 'react-icons/fi';
+import { FaPenFancy, FaTimes, FaIdCard, FaArrowRight } from 'react-icons/fa';
 import api from '../../api';
 import { PERF_LITE } from '../../perf';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -68,26 +61,12 @@ const DEFAULT_ABOUT = {
   subtitleEs: 'Escritora, artista visual, editora de video, desarrolladora de juegos, programadora y música.',
   bioEn: `<p>Welcome to my desk. I am <strong>J Violet Luna</strong>, a multidisciplinary artist and software builder exploring memory, emotion, and identity through whatever medium demands to be used next.</p><p><strong>PATHS</strong> began as a poetry anthology and grew into a living mixed-media archive — each room shaped with its own visual language so the container mirrors the work inside it. You can edit this biography and project summary directly from <code>/admin</code> under the <em>About</em> tab.</p>`,
   bioEs: `<p>Te doy la bienvenida a mi escritorio. Soy <strong>J Violet Luna</strong>, artista multidisciplinaria y desarrolladora de software explorando la memoria, la emoción y la identidad a través del medio que cada idea pida.</p><p><strong>PATHS</strong> nació como una antología poética y creció hasta convertirse en un archivo vivo de técnica mixta — cada sala con su propia propuesta estética para reflejar la obra que habita en ella. Puedes editar esta biografía y resumen de proyectos directamente desde <code>/admin</code> en la pestaña <em>About</em>.</p>`,
-  projectsIntroEn: `<p>Here is everything I make across writing, visual art, video editing, game development, software, and music. Explore each project directly below.</p>`,
-  projectsIntroEs: `<p>Aquí vive todo lo que creo entre escritura, arte visual, edición de video, videojuegos, software y música. Explora cada proyecto directamente abajo.</p>`,
+  projectsIntroEn: `<p>Here is where I talk about my work across writing, visual art, video editing, game development, software, and music. Edit this entry anytime from <code>/admin</code> under the <em>About</em> tab.</p>`,
+  projectsIntroEs: `<p>Aquí comparto sobre mi trabajo en escritura, arte visual, edición de video, videojuegos, software y música. Edita esta entrada cuando quieras desde <code>/admin</code> en la pestaña <em>About</em>.</p>`,
   portraitImage: '',
   portraitCredit: 'J.V.L.',
   writersNoteEn: 'Every section of this site is a piece of the same conversation. Thanks for wandering through the collage.',
-  writersNoteEs: 'Cada sección de este sitio es parte de la misma conversación. Gracias por perderte en este collage.',
-  projectBlurbs: {
-    lettersEn: 'Poetry chapters, intermissions, and personal vents written across changing seasons.',
-    lettersEs: 'Capítulos de poesía, intermedios y desahogos personales escritos a través de distintas temporadas.',
-    visualsEn: 'Digital paintings, drawings, and illustrations.',
-    visualsEs: 'Pinturas digitales, dibujos e ilustraciones.',
-    videoEn: 'My work as a video editor.',
-    videoEs: 'Mi trabajo como editora de video.',
-    gamesEn: 'My work in game dev, interactive experiments, and an artistic approach to the medium.',
-    gamesEs: 'Mi trabajo en desarrollo de videojuegos, experimentos interactivos y un enfoque artístico hacia el medio.',
-    devEn: 'Full-stack web apps, creative tools, and software engineering projects.',
-    devEs: 'Aplicaciones web full-stack, herramientas creativas y proyectos de ingeniería de software.',
-    musicEn: 'Original music production, singles, sound experiments, and DJ sets.',
-    musicEs: 'Producción musical original, sencillos, experimentos sonoros y sets de DJ.'
-  }
+  writersNoteEs: 'Cada sección de este sitio es parte de la misma conversación. Gracias por perderte en este collage.'
 };
 
 const CD_JEWEL_ANIM = {
@@ -113,24 +92,6 @@ function formatRichText(text) {
     .split(/\n{2,}/)
     .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
     .join('');
-}
-
-function buildEmbedPreviewUrl(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== 'string') return '';
-  if (!rawUrl.includes('youtube.com/embed')) return rawUrl;
-  try {
-    const u = new URL(rawUrl);
-    u.searchParams.set('autoplay', '1');
-    u.searchParams.set('mute', '1');
-    u.searchParams.set('controls', '0');
-    u.searchParams.set('playsinline', '1');
-    u.searchParams.set('loop', '1');
-    const id = u.pathname.split('/').pop();
-    if (id) u.searchParams.set('playlist', id);
-    return u.toString();
-  } catch {
-    return rawUrl;
-  }
 }
 
 const AboutMixedMediaBackdrop = React.memo(function AboutMixedMediaBackdrop({ isPaused }) {
@@ -207,8 +168,6 @@ function AboutView() {
   const [albumDecoration, setAlbumDecoration] = useState(null);
   const [isMobileView, setIsMobileView] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 960);
   const [isTabHidden, setIsTabHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
-  const [visualPreviewIdx, setVisualPreviewIdx] = useState(0);
-  const [videoPreviewIdx, setVideoPreviewIdx] = useState(0);
 
   const { data: aboutData, isLoading } = useQuery({
     queryKey: ['about'],
@@ -218,54 +177,6 @@ function AboutView() {
     },
     retry: false
   });
-
-  const { data: visualsList = [] } = useQuery({
-    queryKey: ['visuals'],
-    queryFn: async () => {
-      const res = await api.get('/visuals', { ignoreGlobalError: true });
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    retry: false
-  });
-
-  const { data: videosList = [] } = useQuery({
-    queryKey: ['videos'],
-    queryFn: async () => {
-      const res = await api.get('/videos', { ignoreGlobalError: true });
-      return Array.isArray(res.data) ? res.data : [];
-    },
-    retry: false
-  });
-
-  // Shuffle visuals & videos once when loaded so previews start random and loop cleanly
-  const shuffledVisuals = useMemo(() => {
-    const valid = visualsList.filter((v) => v && v.image);
-    return [...valid].sort(() => Math.random() - 0.5);
-  }, [visualsList]);
-
-  const shuffledVideos = useMemo(() => {
-    const valid = videosList.filter((v) => v && v.url);
-    return [...valid].sort(() => Math.random() - 0.5);
-  }, [videosList]);
-
-  useEffect(() => {
-    if (shuffledVisuals.length <= 1 || isTabHidden) return;
-    const interval = setInterval(() => {
-      setVisualPreviewIdx((prev) => (prev + 1) % shuffledVisuals.length);
-    }, 4500);
-    return () => clearInterval(interval);
-  }, [shuffledVisuals.length, isTabHidden]);
-
-  useEffect(() => {
-    if (shuffledVideos.length <= 1 || isTabHidden) return;
-    const interval = setInterval(() => {
-      setVideoPreviewIdx((prev) => (prev + 1) % shuffledVideos.length);
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [shuffledVideos.length, isTabHidden]);
-
-  const currentVisual = shuffledVisuals.length > 0 ? shuffledVisuals[visualPreviewIdx % shuffledVisuals.length] : null;
-  const currentVideo = shuffledVideos.length > 0 ? shuffledVideos[videoPreviewIdx % shuffledVideos.length] : null;
 
   const deskSeed = useMemo(() => generateAboutDesk(), []);
 
@@ -388,11 +299,7 @@ function AboutView() {
       portraitImage: d.portraitImage || '',
       portraitCredit: d.portraitCredit || DEFAULT_ABOUT.portraitCredit,
       writersNoteEn: d.writersNoteEn || DEFAULT_ABOUT.writersNoteEn,
-      writersNoteEs: d.writersNoteEs || DEFAULT_ABOUT.writersNoteEs,
-      projectBlurbs: {
-        ...DEFAULT_ABOUT.projectBlurbs,
-        ...(d.projectBlurbs || {})
-      }
+      writersNoteEs: d.writersNoteEs || DEFAULT_ABOUT.writersNoteEs
     };
   }, [aboutData]);
 
@@ -413,12 +320,6 @@ function AboutView() {
   const activeBioHtml = formatRichText(language === 'EN' ? about.bioEn : (about.bioEs || about.bioEn));
   const activeProjectsIntroHtml = formatRichText(language === 'EN' ? about.projectsIntroEn : (about.projectsIntroEs || about.projectsIntroEn));
   const activeWritersNote = language === 'EN' ? about.writersNoteEn : (about.writersNoteEs || about.writersNoteEn);
-
-  const blurb = (key) => {
-    const en = about.projectBlurbs[`${key}En`] || DEFAULT_ABOUT.projectBlurbs[`${key}En`];
-    const es = about.projectBlurbs[`${key}Es`] || about.projectBlurbs[`${key}En`] || DEFAULT_ABOUT.projectBlurbs[`${key}Es`];
-    return language === 'EN' ? en : es;
-  };
 
   return (
     <div className="about-page-root">
@@ -529,7 +430,7 @@ function AboutView() {
                 />
               </motion.div>
 
-              {/* Main Biography Glass Panel — Clean Description Only */}
+              {/* Main Biography Glass Panel */}
               <motion.section
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -544,210 +445,25 @@ function AboutView() {
               </motion.section>
             </div>
 
-            {/* Entry 2: All My Projects — Clean Intro + Handcrafted Artifacts */}
-            <motion.section
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-              className="about-projects-section"
-            >
-              <div className="glass-panel about-projects-intro">
-                <div className="paper-texture" />
-                <div
-                  className="about-prose"
-                  dangerouslySetInnerHTML={{ __html: activeProjectsIntroHtml }}
-                />
-              </div>
+            {/* Entry 2: All My Work */}
+            {activeProjectsIntroHtml && (
+              <motion.section
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.4 }}
+                className="about-projects-section"
+              >
+                <div className="glass-panel about-projects-intro">
+                  <div className="paper-texture" />
+                  <div
+                    className="about-prose"
+                    dangerouslySetInnerHTML={{ __html: activeProjectsIntroHtml }}
+                  />
+                </div>
+              </motion.section>
+            )}
 
-              <div className="about-artifacts-grid">
-                {/* 1. LETTERS — Boarding Pass + Book TOC Slip */}
-                <Link to="/index" className="artifact-link">
-                  <article className="artifact-letters">
-                    <div className="staple" />
-                    <div className="artifact-letters-body">
-                      <div className="artifact-toc-row">
-                        <span className="artifact-toc-num">01.</span>
-                        <h3 className="artifact-toc-title">{language === 'EN' ? 'Letters' : 'Letras'}</h3>
-                      </div>
-                      <p className="artifact-letters-desc">{blurb('letters')}</p>
-                      <div className="artifact-letters-stamp" aria-hidden="true">
-                        FIRST<br />EDITION
-                      </div>
-                    </div>
-                    <div className="artifact-letters-stub">
-                      <div className="artifact-mini-barcode" aria-hidden="true" />
-                      <span className="artifact-stub-cta">
-                        {language === 'EN' ? 'OPEN INDEX' : 'ABRIR ÍNDICE'} <FaArrowRight size={11} />
-                      </span>
-                    </div>
-                  </article>
-                </Link>
-
-                {/* 2. VISUALS — Real Ornate Museum Frame + Looping Random Artwork */}
-                <Link to="/visuals" className="artifact-link">
-                  <article className="artifact-visuals">
-                    <div className="artifact-museum-frame">
-                      <div className="artifact-museum-border" aria-hidden="true" />
-                      <div className="artifact-museum-canvas">
-                        <AnimatePresence mode="wait">
-                          {currentVisual ? (
-                            <motion.img
-                              key={currentVisual._id || currentVisual.image}
-                              src={currentVisual.image}
-                              alt={language === 'EN' ? (currentVisual.titleEn || 'Artwork preview') : (currentVisual.titleEs || 'Vista previa de obra')}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              transition={{ duration: 0.7 }}
-                              className="artifact-museum-artwork"
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          ) : null}
-                        </AnimatePresence>
-                        {currentVisual && <div className="artifact-museum-scrim" aria-hidden="true" />}
-                        <h3 className={`artifact-museum-title ${currentVisual ? 'has-art' : ''}`}>
-                          {language === 'EN' ? 'Visuals' : 'Visuales'}
-                        </h3>
-                        {!currentVisual && (
-                          <img
-                            src="/souvenirs/mapleleaf.webp"
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="artifact-museum-leaf"
-                          />
-                        )}
-                      </div>
-                    </div>
-                    <div className="artifact-museum-plaque">
-                      <p className="artifact-plaque-desc">{blurb('visuals')}</p>
-                      <span className="artifact-plaque-cta">{language === 'EN' ? 'ENTER →' : 'ENTRAR →'}</span>
-                    </div>
-                  </article>
-                </Link>
-
-                {/* 3. VIDEOS — Vertical Social Feed Card + Looping Random Video Preview */}
-                <Link to="/video" className="artifact-link">
-                  <article className="artifact-video">
-                    {currentVideo ? (
-                      currentVideo.url.includes('youtube.com/embed') ? (
-                        <iframe
-                          key={currentVideo._id || currentVideo.url}
-                          src={buildEmbedPreviewUrl(currentVideo.url)}
-                          title="Video preview"
-                          loading="lazy"
-                          allow="autoplay; encrypted-media"
-                          className="artifact-video-media"
-                        />
-                      ) : (
-                        <video
-                          key={currentVideo._id || currentVideo.url}
-                          src={currentVideo.url}
-                          autoPlay
-                          muted
-                          loop
-                          playsInline
-                          preload="metadata"
-                          className="artifact-video-media"
-                        />
-                      )
-                    ) : null}
-                    <div className="artifact-video-scrim" aria-hidden="true" />
-                    <div className="artifact-video-main">
-                      <div className="artifact-video-caption">
-                        <span className="artifact-video-comment">
-                          <strong>jvluna_fan:</strong> it&apos;s so peak 🥀
-                        </span>
-                        <h3 className="artifact-video-handle">Videos</h3>
-                        <p className="artifact-video-desc">{blurb('video')}</p>
-                      </div>
-                      <div className="artifact-video-rail" aria-hidden="true">
-                        <div className="artifact-video-action">
-                          <FiHeart size={20} />
-                          <span>999</span>
-                        </div>
-                        <div className="artifact-video-action">
-                          <FiMessageCircle size={20} />
-                          <span>42</span>
-                        </div>
-                        <div className="artifact-video-action">
-                          <FiShare2 size={19} />
-                          <span>Share</span>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                </Link>
-
-                {/* 4. GAMES — Frutiger Aero iMac G3 Showcase (No Frutiger Aero Tag) */}
-                <Link to="/gamedev" className="artifact-link">
-                  <article className="artifact-games">
-                    <div className="artifact-games-stage">
-                      <h3 className="artifact-games-heading">{language === 'EN' ? 'Games' : 'Juegos'}</h3>
-                      <img
-                        src="/games/imacg3.webp"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="artifact-games-imac"
-                      />
-                    </div>
-                    <div className="artifact-games-glass-box">{blurb('games')}</div>
-                    <div className="artifact-games-foot">
-                      <span className="artifact-aero-btn">
-                        <FaPlay size={10} />
-                        <span>{language === 'EN' ? 'Play Now' : 'Jugar Ahora'}</span>
-                      </span>
-                      <img
-                        src="/games/graphics/y2kstar.webp"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="artifact-games-star"
-                      />
-                    </div>
-                  </article>
-                </Link>
-
-                {/* 5. DEV — Clean Flat Linux Terminal Pane (No Glow, No Tech Stack Footer) */}
-                <Link to="/dev" className="artifact-link">
-                  <article className="artifact-dev">
-                    <div className="artifact-dev-bar">
-                      <span>jviolet@paths:~/dev</span>
-                      <span>TTY1</span>
-                    </div>
-                    <div className="artifact-dev-body">
-                      <div className="artifact-dev-cmd">$ ./open --showcase dev-projects</div>
-                      <h3 className="artifact-dev-title">Software Dev</h3>
-                      <p className="artifact-dev-desc">{blurb('dev')}</p>
-                    </div>
-                    <div className="artifact-dev-foot">
-                      <span className="artifact-dev-enter">ENTER ↵</span>
-                    </div>
-                  </article>
-                </Link>
-
-                {/* 6. MUSIC — Tactile Cassette + Spinning Vinyl Deck (No Crossfader) */}
-                <Link to="/music" className="artifact-link">
-                  <article className="artifact-music">
-                    <div className="artifact-music-deck">
-                      <div className="artifact-cassette-wrap">
-                        <img src="/media/cassette.webp" alt="" loading="lazy" decoding="async" />
-                        <div className="artifact-cassette-label">VIOLET/A — PATHS</div>
-                      </div>
-                      <div className="artifact-vinyl-disc" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h3 className="artifact-music-title">{language === 'EN' ? 'Music & DJ Booth' : 'Música y Cabina DJ'}</h3>
-                      <p className="artifact-music-desc">{blurb('music')}</p>
-                    </div>
-                  </article>
-                </Link>
-              </div>
-            </motion.section>
-
-            {/* Cross-link to /card (No Admit One // Card tag) */}
+            {/* Cross-link to /card */}
             <Link to="/card" className="about-card-cta">
               <div>
                 <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', marginBottom: '0.25rem' }}>

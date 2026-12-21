@@ -1461,52 +1461,19 @@ function AdminDashboard() {
                 containerProps={{ style: { minHeight: '180px', background: 'transparent' } }}
               />
 
-              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>All My Work — Intro Text (EN)</label>
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>All My Work (EN)</label>
               <Editor
                 value={aboutForm.projectsIntroEn}
                 onChange={e => setAboutForm({ ...aboutForm, projectsIntroEn: e.target.value })}
-                containerProps={{ style: { minHeight: '140px', background: 'transparent' } }}
+                containerProps={{ style: { minHeight: '160px', background: 'transparent' } }}
               />
 
-              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Todo Mi Trabajo — Texto Introductorio (ES)</label>
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Todo Mi Trabajo (ES)</label>
               <Editor
                 value={aboutForm.projectsIntroEs}
                 onChange={e => setAboutForm({ ...aboutForm, projectsIntroEs: e.target.value })}
-                containerProps={{ style: { minHeight: '140px', background: 'transparent' } }}
+                containerProps={{ style: { minHeight: '160px', background: 'transparent' } }}
               />
-
-              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>All My Work — Per-Section Card Texts (leave blank for defaults)</label>
-              {[
-                { key: 'letters', label: 'Letters (/index)' },
-                { key: 'visuals', label: 'Visuals (/visuals)' },
-                { key: 'video', label: 'Videos (/video)' },
-                { key: 'games', label: 'Games (/gamedev)' },
-                { key: 'dev', label: 'Dev (/dev)' },
-                { key: 'music', label: 'Music (/music)' }
-              ].map(({ key, label }) => (
-                <div key={key} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <textarea
-                    rows="2"
-                    placeholder={`${label} blurb (EN)`}
-                    value={aboutForm.projectBlurbs[`${key}En`] || ''}
-                    onChange={e => setAboutForm({
-                      ...aboutForm,
-                      projectBlurbs: { ...aboutForm.projectBlurbs, [`${key}En`]: e.target.value }
-                    })}
-                    style={{ flex: '1 1 240px' }}
-                  />
-                  <textarea
-                    rows="2"
-                    placeholder={`${label} blurb (ES)`}
-                    value={aboutForm.projectBlurbs[`${key}Es`] || ''}
-                    onChange={e => setAboutForm({
-                      ...aboutForm,
-                      projectBlurbs: { ...aboutForm.projectBlurbs, [`${key}Es`]: e.target.value }
-                    })}
-                    style={{ flex: '1 1 240px' }}
-                  />
-                </div>
-              ))}
 
               <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Author&apos;s Note / Colophon (optional)</label>
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
