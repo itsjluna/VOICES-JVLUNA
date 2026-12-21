@@ -318,7 +318,6 @@ function AboutView() {
   const activeTitle = language === 'EN' ? about.titleEn : (about.titleEs || about.titleEn);
   const activeSubtitle = language === 'EN' ? about.subtitleEn : (about.subtitleEs || about.subtitleEn);
   const activeBioHtml = formatRichText(language === 'EN' ? about.bioEn : (about.bioEs || about.bioEn));
-  const activeProjectsIntroHtml = formatRichText(language === 'EN' ? about.projectsIntroEn : (about.projectsIntroEs || about.projectsIntroEn));
   const activeWritersNote = language === 'EN' ? about.writersNoteEn : (about.writersNoteEs || about.writersNoteEn);
 
   return (
@@ -436,44 +435,26 @@ function AboutView() {
                   dangerouslySetInnerHTML={{ __html: activeBioHtml }}
                 />
               </motion.section>
+
+              {/* Cross-link to /card — right column under clutter on desktop, below bio on mobile/narrow */}
+              <Link to="/card" className="about-card-cta">
+                <div>
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', marginBottom: '0.25rem' }}>
+                    {language === 'EN' ? 'Looking for all my links?' : '¿Buscas todos mis enlaces?'}
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.88rem', opacity: 0.76 }}>
+                    {language === 'EN'
+                      ? 'Visit my calling card for socials, platforms, and contact links.'
+                      : 'Visita mi tarjeta para redes sociales, plataformas y enlaces de contacto.'}
+                  </div>
+                </div>
+                <span className="about-card-cta-pill">
+                  <FaIdCard size={14} />
+                  <span>{language === 'EN' ? 'Open Card' : 'Abrir Tarjeta'}</span>
+                  <FaArrowRight size={11} />
+                </span>
+              </Link>
             </div>
-
-            {/* Entry 2: All My Work */}
-            {activeProjectsIntroHtml && (
-              <motion.section
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4 }}
-                className="about-projects-section"
-              >
-                <div className="glass-panel about-projects-intro">
-                  <div className="paper-texture" />
-                  <div
-                    className="about-prose"
-                    dangerouslySetInnerHTML={{ __html: activeProjectsIntroHtml }}
-                  />
-                </div>
-              </motion.section>
-            )}
-
-            {/* Cross-link to /card */}
-            <Link to="/card" className="about-card-cta">
-              <div>
-                <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(1.15rem, 2.5vw, 1.45rem)', marginBottom: '0.25rem' }}>
-                  {language === 'EN' ? 'Looking for all my links?' : '¿Buscas todos mis enlaces?'}
-                </div>
-                <div style={{ fontFamily: 'var(--font-sans)', fontSize: '0.88rem', opacity: 0.76 }}>
-                  {language === 'EN'
-                    ? 'Visit my calling card for socials, platforms, and contact links.'
-                    : 'Visita mi tarjeta para redes sociales, plataformas y enlaces de contacto.'}
-                </div>
-              </div>
-              <span className="about-card-cta-pill">
-                <FaIdCard size={14} />
-                <span>{language === 'EN' ? 'Open Card' : 'Abrir Tarjeta'}</span>
-                <FaArrowRight size={11} />
-              </span>
-            </Link>
 
             {/* Author's Note Toggle */}
             {activeWritersNote && (
