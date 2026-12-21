@@ -59,17 +59,20 @@
   position: absolute;
   border-radius: 50%;
   aspect-ratio: 1 / 1;
-  /* More transparent base + Iridescent random rotation layer */
+  /* More transparent base + Iridescent random rotation & hue baked directly into gradient (zero filter/backdrop readbacks) */
   background: 
-    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.01) 60%, rgba(255, 255, 255, 0.05) 100%),
-    linear-gradient(var(--iri-rot, 45deg), rgba(255, 180, 200, 0.1) 0%, rgba(180, 255, 220, 0.1) 50%, rgba(220, 200, 255, 0.1) 100%);
+    radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.06) 100%),
+    linear-gradient(
+      var(--iri-rot, 45deg),
+      hsl(calc(340 + var(--iri-hue-deg, 0)) 100% 85% / 0.11) 0%,
+      hsl(calc(150 + var(--iri-hue-deg, 0)) 100% 85% / 0.11) 50%,
+      hsl(calc(265 + var(--iri-hue-deg, 0)) 100% 89% / 0.11) 100%
+    );
   box-shadow: 
-    inset 0 0 15px rgba(255,255,255,0.1), 
-    inset -5px -5px 15px rgba(255, 200, 255, 0.05),
-    inset 5px 5px 15px rgba(200, 255, 255, 0.05),
+    inset 0 0 15px rgba(255,255,255,0.12), 
+    inset -5px -5px 15px rgba(255, 200, 255, 0.06),
+    inset 5px 5px 15px rgba(200, 255, 255, 0.06),
     0 4px 10px rgba(0,0,0,0.02);
-  filter: hue-rotate(var(--iri-hue, 0deg));
-  backdrop-filter: blur(2px);
   animation: floatUp 15s infinite linear;
   will-change: transform, opacity;
   backface-visibility: hidden;
@@ -195,7 +198,7 @@
   text-shadow: 0 1px 2px rgba(0,0,0,0.4);
   cursor: pointer;
   box-shadow: 0 4px 15px rgba(0,0,0,0.2), inset 0 2px 5px rgba(255,255,255,0.4);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -318,7 +321,9 @@
 .crt-static {
   position: absolute;
   top: -50%; left: -50%; right: -50%; bottom: -50%;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.15'/%3E%3C/svg%3E");
+  background-image: url('/noise.webp');
+  background-size: 128px 128px;
+  opacity: 0.15;
   animation: staticNoise 0.2s steps(2) infinite;
   z-index: 4;
   pointer-events: none;
@@ -361,11 +366,10 @@
   contain: strict;
 }
 
-/* FLUID MESH ORBS */
+/* FLUID MESH ORBS — Gaussian radial gradients replace 80px GPU blur passes */
 .mesh-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
   opacity: 0.85;
   animation: floatOrb 20s infinite alternate ease-in-out;
   will-change: transform;
@@ -373,21 +377,39 @@
   transform: translateZ(0);
 }
 .mesh-orb.orb-1 {
-  background: var(--theme-c2);
-  width: 65vw; height: 65vw;
-  top: -15%; left: -15%;
+  background: radial-gradient(
+    circle at center,
+    var(--theme-c2) 0%,
+    color-mix(in srgb, var(--theme-c2) 78%, transparent) 30%,
+    color-mix(in srgb, var(--theme-c2) 34%, transparent) 52%,
+    transparent 72%
+  );
+  width: 82vw; height: 82vw;
+  top: -23.5%; left: -23.5%;
   animation-delay: 0s;
 }
 .mesh-orb.orb-2 {
-  background: var(--theme-c3);
-  width: 75vw; height: 75vw;
-  bottom: -25%; right: -15%;
+  background: radial-gradient(
+    circle at center,
+    var(--theme-c3) 0%,
+    color-mix(in srgb, var(--theme-c3) 78%, transparent) 30%,
+    color-mix(in srgb, var(--theme-c3) 34%, transparent) 52%,
+    transparent 72%
+  );
+  width: 92vw; height: 92vw;
+  bottom: -33.5%; right: -23.5%;
   animation-delay: -5s;
 }
 .mesh-orb.orb-3 {
-  background: var(--theme-c4);
-  width: 55vw; height: 55vw;
-  top: 35%; left: 35%;
+  background: radial-gradient(
+    circle at center,
+    var(--theme-c4) 0%,
+    color-mix(in srgb, var(--theme-c4) 78%, transparent) 30%,
+    color-mix(in srgb, var(--theme-c4) 34%, transparent) 52%,
+    transparent 72%
+  );
+  width: 72vw; height: 72vw;
+  top: 26.5%; left: 26.5%;
   animation-delay: -10s;
 }
 
@@ -441,12 +463,11 @@
   mix-blend-mode: screen;
 }
 
-/* Ray 4: Massive, soft pulsing glow */
+/* Ray 4: Massive, soft pulsing glow — soft radial-gradient removes 40px GPU blur on 100vw element */
 .aurora-ray.ray-4 {
-  width: 100vw; height: 100vw;
-  top: -20%; right: -20%;
-  background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 60%);
-  filter: blur(40px);
+  width: 112vw; height: 112vw;
+  top: -26%; right: -26%;
+  background: radial-gradient(circle, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.12) 32%, rgba(255,255,255,0) 66%);
   animation: pulseGlow 12s infinite alternate ease-in-out;
 }
 
@@ -492,7 +513,7 @@
   cursor: pointer;
   z-index: 100;
   box-shadow: 0 5px 15px rgba(0,0,0,0.2), inset 0 2px 10px rgba(255,255,255,0.8);
-  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -766,7 +787,6 @@
   width: 100%;
   height: 100%;
   transform-origin: center center;
-  will-change: transform, opacity, filter;
 }
 
 .crt-no-signal {
@@ -793,6 +813,7 @@
 
 /* Phase 1: Power Off — vertical collapse to horizontal scanline, then center dot, then black */
 .imac-screen.crt-phase-power-off .crt-tube-stage {
+  will-change: transform, opacity, filter;
   animation: crtTubeOff 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -812,6 +833,7 @@
 
 /* Phase 3: Power On — center dot flashes into horizontal scanline and blooms vertically */
 .imac-screen.crt-phase-power-on .crt-tube-stage {
+  will-change: transform, opacity, filter;
   animation: crtTubeOn 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -931,13 +953,12 @@
   right: -15%;
   background: linear-gradient(
     108deg,
-    rgba(255, 255, 255, 0) 12%,
-    color-mix(in srgb, var(--pulse-c2, #89f7fe) 52%, transparent) 34%,
-    rgba(255, 255, 255, 0.58) 50%,
-    color-mix(in srgb, var(--pulse-c4, #00b4db) 56%, transparent) 66%,
-    rgba(255, 255, 255, 0) 88%
+    rgba(255, 255, 255, 0) 10%,
+    color-mix(in srgb, var(--pulse-c2, #89f7fe) 48%, transparent) 32%,
+    rgba(255, 255, 255, 0.52) 50%,
+    color-mix(in srgb, var(--pulse-c4, #00b4db) 50%, transparent) 68%,
+    rgba(255, 255, 255, 0) 90%
   );
-  filter: blur(36px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
   transform: translateZ(0);
@@ -954,12 +975,11 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at center,
-    rgba(255, 255, 255, 0.36) 0%,
-    color-mix(in srgb, var(--pulse-c4, #00b4db) 42%, transparent) 34%,
-    color-mix(in srgb, var(--pulse-c3, #a1c4fd) 24%, transparent) 58%,
-    rgba(255, 255, 255, 0) 76%
+    rgba(255, 255, 255, 0.34) 0%,
+    color-mix(in srgb, var(--pulse-c4, #00b4db) 40%, transparent) 34%,
+    color-mix(in srgb, var(--pulse-c3, #a1c4fd) 22%, transparent) 58%,
+    rgba(255, 255, 255, 0) 78%
   );
-  filter: blur(32px);
   mix-blend-mode: screen;
   will-change: transform, opacity;
   transform: translateZ(0);
@@ -989,6 +1009,16 @@
   .theme-btn-sheen {
     display: none;
   }
+}
+
+/* Pause background GPU animations while modal covers screen or tab is hidden */
+.games-wall.games-paused .mesh-orb,
+.games-wall.games-paused .aurora-ray,
+.games-wall.games-paused .aero-bubble,
+.games-wall.games-paused .graphic-img,
+.games-wall.games-paused .crt-static,
+.games-wall.games-paused .theme-cycler-btn {
+  animation-play-state: paused !important;
 }
 
 

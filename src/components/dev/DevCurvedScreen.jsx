@@ -30,6 +30,9 @@ uniform float uTime;
 uniform float uStrength;
 uniform vec3 uTermColor;
 uniform float uNoiseAmt;
+uniform vec4 uCursorRect;
+uniform float uCursorOn;
+uniform float uCursorGlow;
 
 // Exact symmetrical concave curved screen inverse projection (from CurvedHeroCanvas.jsx)
 vec2 applyConcaveCurve(vec2 uv, float k) {
@@ -59,6 +62,22 @@ void main() {
   }
 
   vec3 color = content.rgb + bg * (1.0 - content.a);
+
+  // GPU-composited blinking phosphor cursor (eliminates 2D repaints & texImage2D uploads on idle blink)
+  if (uCursorOn > 0.5 && uCursorRect.z > uCursorRect.x && uCursorRect.w > uCursorRect.y) {
+    vec2 pxPos = wUv * uResolution;
+    vec2 cMin = uCursorRect.xy * uResolution;
+    vec2 cMax = uCursorRect.zw * uResolution;
+    vec2 d = max(max(cMin - pxPos, pxPos - cMax), vec2(0.0));
+    float dist = length(d);
+    if (dist <= 0.5) {
+      color = uTermColor;
+    } else if (uCursorGlow > 0.5) {
+      float sigma = uCursorGlow * 0.5;
+      float glow = exp(-(dist * dist) / (2.0 * sigma * sigma)) * 0.48;
+      color += uTermColor * glow;
+    }
+  }
 
   // Subtle analog noise texture (curved across the screen, no scanlines or diagonal lines)
   float tStep = floor(uTime * 10.0);
@@ -374,7 +393,10 @@ function DevCurvedScreen({
       uTime: gl.getUniformLocation(program, 'uTime'),
       uStrength: gl.getUniformLocation(program, 'uStrength'),
       uTermColor: gl.getUniformLocation(program, 'uTermColor'),
-      uNoiseAmt: gl.getUniformLocation(program, 'uNoiseAmt')
+      uNoiseAmt: gl.getUniformLocation(program, 'uNoiseAmt'),
+      uCursorRect: gl.getUniformLocation(program, 'uCursorRect'),
+      uCursorOn: gl.getUniformLocation(program, 'uCursorOn'),
+      uCursorGlow: gl.getUniformLocation(program, 'uCursorGlow')
     };
 
     const contentTex = gl.createTexture();
@@ -401,7 +423,8 @@ function DevCurvedScreen({
     let viewW = 1;
     let viewH = 1;
     let dpr = 1;
-    let lastCursorBlink = true;
+    let lastCursorVisible = false;
+    let cursorState = { rect: [0, 0, 0, 0], alwaysOn: false, glow: 0, hasCursor: false };
     let sizeReady = false;
     let hasDrawnFrame = false;
     let cachedRgbKey = '';
@@ -455,9 +478,20 @@ function DevCurvedScreen({
       return true;
     };
 
-    const paintTerminalTexture = (cursorOn) => {
+    const paintTerminalTexture = () => {
       const p = propsRef.current;
       if (!p || !ctx) return;
+
+      cursorState = { rect: [0, 0, 0, 0], alwaysOn: false, glow: 0, hasCursor: false };
+      const setCursor = (cx, cy, cw, ch, alwaysOn, glow) => {
+        if (viewW <= 0 || viewH <= 0) return;
+        cursorState = {
+          rect: [cx / viewW, cy / viewH, (cx + cw) / viewW, (cy + ch) / viewH],
+          alwaysOn,
+          glow,
+          hasCursor: true
+        };
+      };
 
       const isMobile = viewW <= 960;
       const strength = isMobile ? CONCAVE_STRENGTH_MOBILE : CONCAVE_STRENGTH_DESKTOP;
@@ -499,10 +533,7 @@ function DevCurvedScreen({
         const txt = p.language === 'ES' ? '$ cargando dev...' : '$ loading dev...';
         const tw = ctx.measureText(txt).width;
         ctx.fillText(txt, (viewW - tw) * 0.5, viewH * 0.45);
-        if (cursorOn) {
-          ctx.fillStyle = p.termColor;
-          ctx.fillRect((viewW + tw) * 0.5 + 4, viewH * 0.45 - 8, 8, 16);
-        }
+        setCursor((viewW + tw) * 0.5 + 4, viewH * 0.45 - 8, 8, 16, false, 0);
         hitRegionsRef.current = hits;
         maxScrollRef.current = 0;
         ctx.restore();
@@ -732,8 +763,7 @@ function DevCurvedScreen({
           }
           if (idx === promptLines.length - 1 && p.animPhase === 'typing-cmd') {
             const lw = ctx.measureText(line).width;
-            ctx.fillStyle = p.termColor;
-            ctx.fillRect(x + lw + 3, y + 1, Math.round(promptSize * 0.55), promptSize);
+            setCursor(x + lw + 3, y + 1, Math.round(promptSize * 0.55), promptSize, true, 8);
           }
           y += promptLH;
         });
@@ -757,13 +787,16 @@ function DevCurvedScreen({
         ctx.shadowBlur = 14;
         titleLines.forEach((line, idx) => {
           ctx.fillText(line, x, y);
-          if (
-            idx === titleLines.length - 1 &&
-            p.animPhase !== 'typing-cmd' &&
-            (p.animPhase === 'typing-title' || cursorOn)
-          ) {
+          if (idx === titleLines.length - 1 && p.animPhase !== 'typing-cmd') {
             const lw = ctx.measureText(line).width;
-            ctx.fillRect(x + lw + 4, y + Math.round(titleSize * 0.08), Math.round(titleSize * 0.5), Math.round(titleSize * 0.88));
+            setCursor(
+              x + lw + 4,
+              y + Math.round(titleSize * 0.08),
+              Math.round(titleSize * 0.5),
+              Math.round(titleSize * 0.88),
+              p.animPhase === 'typing-title',
+              14
+            );
           }
           y += titleLH;
         });
@@ -982,24 +1015,25 @@ function DevCurvedScreen({
         velocityRef.current = 0;
       }
 
-      // Blinking cursor tick (every 530ms)
-      const cursorOn = Math.floor((now - startTime) / 530) % 2 === 0;
-      if (cursorOn !== lastCursorBlink) {
-        lastCursorBlink = cursorOn;
-        dirtyRef.current = true;
-      }
-
       const wasDirty = dirtyRef.current;
       if (wasDirty) {
-        paintTerminalTexture(cursorOn);
+        paintTerminalTexture();
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, contentTex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, contentCanvas);
         dirtyRef.current = false;
       }
 
+      // GPU-driven blinking cursor tick (every 530ms) — zero 2D repaints or texture uploads
+      const blinkOn = Math.floor((now - startTime) / 530) % 2 === 0;
+      const cursorVisible = cursorState.hasCursor && (cursorState.alwaysOn || blinkOn);
+      const cursorChanged = cursorVisible !== lastCursorVisible;
+      if (cursorChanged) {
+        lastCursorVisible = cursorVisible;
+      }
+
       const isStaticTime = PERF_LITE || prefersReduced;
-      if (!isStaticTime || wasDirty || !hasDrawnFrame) {
+      if (!isStaticTime || wasDirty || cursorChanged || !hasDrawnFrame) {
         const p = propsRef.current;
         const rgbKey = p?.termRgb || '57, 255, 110';
         if (rgbKey !== cachedRgbKey) {
@@ -1015,6 +1049,15 @@ function DevCurvedScreen({
         gl.uniform1f(loc.uStrength, strength);
         gl.uniform3f(loc.uTermColor, r / 255, g / 255, b / 255);
         gl.uniform1f(loc.uNoiseAmt, PERF_LITE ? 0.03 : 0.055);
+        gl.uniform4f(
+          loc.uCursorRect,
+          cursorState.rect[0],
+          cursorState.rect[1],
+          cursorState.rect[2],
+          cursorState.rect[3]
+        );
+        gl.uniform1f(loc.uCursorOn, cursorVisible ? 1.0 : 0.0);
+        gl.uniform1f(loc.uCursorGlow, cursorState.glow * dpr);
 
         gl.drawArrays(gl.TRIANGLES, 0, 6);
         hasDrawnFrame = true;

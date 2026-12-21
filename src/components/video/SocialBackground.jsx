@@ -82,7 +82,7 @@ function SocialBackground() {
       
       if (isMeme) {
         const randomMemeIndex = Math.floor(Math.random() * 24) + 1; // memes 1 to 24
-        item = `/socialmedia/meme${randomMemeIndex}.jpeg`;
+        item = `/socialmedia/meme${randomMemeIndex}.webp`;
         isIcon = false;
         scale = 0.6 + Math.random() * 0.4;
         isBlueBubble = false;

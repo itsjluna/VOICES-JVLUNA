@@ -191,7 +191,7 @@ export const IndexScatter = React.memo(() => {
   }, [positions]);
 
   const stickers = useMemo(() => {
-    const stickerImages = ['bee.png', 'cat.png', 'cat2.png', 'flower.png', 'flower2.png', 'flower3.png', 'flower4.png', 'jjk.png', 'pig.png', 'lightpole.png', 'swing.png', 'whale.png'];
+    const stickerImages = ['bee.webp', 'cat.webp', 'cat2.webp', 'flower.webp', 'flower2.webp', 'flower3.webp', 'flower4.webp', 'jjk.webp', 'pig.webp', 'lightpole.webp', 'swing.webp', 'whale.webp'];
     const count = 3 + Math.floor(Math.random() * 3); // 3 to 5 stickers
     const shuffled = [...stickerImages].sort(() => 0.5 - Math.random());
     

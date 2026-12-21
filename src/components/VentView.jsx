@@ -12,7 +12,7 @@ import PageWrapper from './PageWrapper';
 import BackButton from './BackButton';
 import { PERF_LITE } from '../perf';
 
-const STICKER_IMAGES = ['bee.png', 'cat.png', 'cat2.png', 'flower.png', 'flower2.png', 'flower3.png', 'flower4.png', 'jjk.png', 'pig.png', 'lightpole.png', 'swing.png', 'whale.png'];
+const STICKER_IMAGES = ['bee.webp', 'cat.webp', 'cat2.webp', 'flower.webp', 'flower2.webp', 'flower3.webp', 'flower4.webp', 'jjk.webp', 'pig.webp', 'lightpole.webp', 'swing.webp', 'whale.webp'];
 
 function VentView() {
   const { id } = useParams();

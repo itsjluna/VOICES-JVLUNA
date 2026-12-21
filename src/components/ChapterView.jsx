@@ -94,50 +94,50 @@ const BELOVED_ARTISTS = [
 ];
 
 const POSSIBLE_DECORATIONS = [
-  'brioche.png', 'camera.png', 'cochinita.png', 'coffee.png',
-  'deathstranding.png', 'dualsense.png', 'glasses.png', 'inderalici.png',
-  'logitech.png', 'marvel.png', 'pen.png', 'pencil.png', 'pepsi.png', 'rubik.png',
-  'slims.png', 'sw.png', 'transformers.png', 'watch.png',
-  'whisky.png', 'wine.png', 'hummingbird.webp', 'magnolia.webp', 'origami.webp',
-  'pulparindo.png', 'lgbtflag.png', 'munecalele.png', 'vynilplayer.png', 'mazapan.png',
-  'galletasolesdonde.png', 'freelifedrink.png', 'skyycosmos.png', 'aspirins.png', 'kitkat.png', 'necklace.png'
+  'brioche.webp', 'camera.webp', 'cochinita.webp', 'coffee.webp',
+  'deathstranding.webp', 'dualsense.webp', 'glasses.webp', 'inderalici.webp',
+  'logitech.webp', 'marvel.webp', 'pen.webp', 'pencil.webp', 'pepsi.webp', 'rubik.webp',
+  'slims.webp', 'sw.webp', 'transformers.webp', 'watch.webp',
+  'whisky.webp', 'wine.webp', 'hummingbird.webp', 'magnolia.webp', 'origami.webp',
+  'pulparindo.webp', 'lgbtflag.webp', 'munecalele.webp', 'vynilplayer.webp', 'mazapan.webp',
+  'galletasolesdonde.webp', 'freelifedrink.webp', 'skyycosmos.webp', 'aspirins.webp', 'kitkat.webp', 'necklace.webp'
 ];
 
 const DECORATION_META = {
-  'brioche.png': { titleEn: 'Sweet Brioche', titleEs: 'Pan Brioche', descEn: 'Soft bread for the morning.', descEs: 'Pan suave para la mañana.' },
-  'camera.png': { titleEn: 'Sony DSC-V1', titleEs: 'Sony DSC-V1', descEn: 'Vintage digital camera.', descEs: 'Cámara digital antigua.' },
-  'cochinita.png': { titleEn: 'Taco de Cochinita', titleEs: 'Taco de Cochinita', descEn: 'Cochinita pibil from Yucatan.', descEs: 'Cochinita pibil de Yucatán.' },
-  'coffee.png': { titleEn: 'Black Coffee', titleEs: 'Café Negro', descEn: 'Roasted morning brew.', descEs: 'Café tostado de la mañana.' },
-  'deathstranding.png': { titleEn: 'Death Stranding', titleEs: 'Death Stranding', descEn: 'A physical copy of the game.', descEs: 'Copia física del juego.' },
-  'dualsense.png': { titleEn: 'DualSense', titleEs: 'DualSense', descEn: 'Textured white plastic.', descEs: 'Plástico blanco texturizado.' },
-  'glasses.png': { titleEn: 'Reading Glasses', titleEs: 'Gafas de Lectura', descEn: 'Tortoiseshell frames.', descEs: 'Armazones de carey.' },
-  'inderalici.png': { titleEn: 'Inderalici', titleEs: 'Inderalici', descEn: 'Small white tablets.', descEs: 'Pequeñas tabletas blancas.' },
-  'logitech.png': { titleEn: 'G733 K/DA Edition', titleEs: 'G733 K/DA Edition', descEn: 'Wireless gaming headset.', descEs: 'Auriculares inalámbricos.' },
-  'marvel.png': { titleEn: 'Captain Marvel', titleEs: 'Capitana Marvel', descEn: 'Action figure.', descEs: 'Figura de acción.' },
-  'pen.png': { titleEn: 'Zebra Pen', titleEs: 'Zebra Pen', descEn: 'Steel ballpoint ink.', descEs: 'Tinta de bolígrafo de acero.' },
-  'pencil.png': { titleEn: 'Apple Pencil', titleEs: 'Apple Pencil', descEn: 'White digital stylus.', descEs: 'Lápiz digital blanco.' },
-  'pepsi.png': { titleEn: 'Diet Pepsi', titleEs: 'Pepsi Light', descEn: 'Diet Pepsi 0 cal.', descEs: 'Diet Pepsi 0 cal.' },
-  'rubik.png': { titleEn: 'Rubik\'s Cube', titleEs: 'Cubo Rubik', descEn: 'Colored plastic squares.', descEs: 'Cuadrados de plástico de colores.' },
-  'slims.png': { titleEn: 'China Superslims', titleEs: 'China Superslims', descEn: 'Thin white cigarettes.', descEs: 'Cigarrillos delgados y blancos.' },
-  'sw.png': { titleEn: 'Rey', titleEs: 'Rey', descEn: 'Star Wars figure.', descEs: 'Figura de Star Wars.' },
-  'transformers.png': { titleEn: 'Autobot Blaster', titleEs: 'Autobot Blaster', descEn: 'Transformers action figure.', descEs: 'Figura de acción Transformers.' },
-  'watch.png': { titleEn: 'CMF Watch Pro', titleEs: 'CMF Watch Pro', descEn: 'Digital smartwatch.', descEs: 'Reloj inteligente digital.' },
-  'whisky.png': { titleEn: 'Aged Whisky', titleEs: 'Whisky Añejo', descEn: 'Amber liquid on ice.', descEs: 'Líquido ámbar en hielo.', scaleMod: 0.5 },
-  'wine.png': { titleEn: 'Rosé Wine', titleEs: 'Vino Rosado', descEn: 'Light pink glass.', descEs: 'Copa color rosa claro.' },
+  'brioche.webp': { titleEn: 'Sweet Brioche', titleEs: 'Pan Brioche', descEn: 'Soft bread for the morning.', descEs: 'Pan suave para la mañana.' },
+  'camera.webp': { titleEn: 'Sony DSC-V1', titleEs: 'Sony DSC-V1', descEn: 'Vintage digital camera.', descEs: 'Cámara digital antigua.' },
+  'cochinita.webp': { titleEn: 'Taco de Cochinita', titleEs: 'Taco de Cochinita', descEn: 'Cochinita pibil from Yucatan.', descEs: 'Cochinita pibil de Yucatán.' },
+  'coffee.webp': { titleEn: 'Black Coffee', titleEs: 'Café Negro', descEn: 'Roasted morning brew.', descEs: 'Café tostado de la mañana.' },
+  'deathstranding.webp': { titleEn: 'Death Stranding', titleEs: 'Death Stranding', descEn: 'A physical copy of the game.', descEs: 'Copia física del juego.' },
+  'dualsense.webp': { titleEn: 'DualSense', titleEs: 'DualSense', descEn: 'Textured white plastic.', descEs: 'Plástico blanco texturizado.' },
+  'glasses.webp': { titleEn: 'Reading Glasses', titleEs: 'Gafas de Lectura', descEn: 'Tortoiseshell frames.', descEs: 'Armazones de carey.' },
+  'inderalici.webp': { titleEn: 'Inderalici', titleEs: 'Inderalici', descEn: 'Small white tablets.', descEs: 'Pequeñas tabletas blancas.' },
+  'logitech.webp': { titleEn: 'G733 K/DA Edition', titleEs: 'G733 K/DA Edition', descEn: 'Wireless gaming headset.', descEs: 'Auriculares inalámbricos.' },
+  'marvel.webp': { titleEn: 'Captain Marvel', titleEs: 'Capitana Marvel', descEn: 'Action figure.', descEs: 'Figura de acción.' },
+  'pen.webp': { titleEn: 'Zebra Pen', titleEs: 'Zebra Pen', descEn: 'Steel ballpoint ink.', descEs: 'Tinta de bolígrafo de acero.' },
+  'pencil.webp': { titleEn: 'Apple Pencil', titleEs: 'Apple Pencil', descEn: 'White digital stylus.', descEs: 'Lápiz digital blanco.' },
+  'pepsi.webp': { titleEn: 'Diet Pepsi', titleEs: 'Pepsi Light', descEn: 'Diet Pepsi 0 cal.', descEs: 'Diet Pepsi 0 cal.' },
+  'rubik.webp': { titleEn: 'Rubik\'s Cube', titleEs: 'Cubo Rubik', descEn: 'Colored plastic squares.', descEs: 'Cuadrados de plástico de colores.' },
+  'slims.webp': { titleEn: 'China Superslims', titleEs: 'China Superslims', descEn: 'Thin white cigarettes.', descEs: 'Cigarrillos delgados y blancos.' },
+  'sw.webp': { titleEn: 'Rey', titleEs: 'Rey', descEn: 'Star Wars figure.', descEs: 'Figura de Star Wars.' },
+  'transformers.webp': { titleEn: 'Autobot Blaster', titleEs: 'Autobot Blaster', descEn: 'Transformers action figure.', descEs: 'Figura de acción Transformers.' },
+  'watch.webp': { titleEn: 'CMF Watch Pro', titleEs: 'CMF Watch Pro', descEn: 'Digital smartwatch.', descEs: 'Reloj inteligente digital.' },
+  'whisky.webp': { titleEn: 'Aged Whisky', titleEs: 'Whisky Añejo', descEn: 'Amber liquid on ice.', descEs: 'Líquido ámbar en hielo.', scaleMod: 0.5 },
+  'wine.webp': { titleEn: 'Rosé Wine', titleEs: 'Vino Rosado', descEn: 'Light pink glass.', descEs: 'Copa color rosa claro.' },
   'hummingbird.webp': { titleEn: 'Hummingbird', titleEs: 'Colibrí', descEn: 'Iridescent green feathers.', descEs: 'Plumas verdes iridiscentes.' },
   'magnolia.webp': { titleEn: 'Magnolia', titleEs: 'Magnolia', descEn: 'Smooth white petals.', descEs: 'Pétalos blancos suaves.' },
   'origami.webp': { titleEn: 'Origami Bunny', titleEs: 'Conejito de Origami', descEn: 'Folded paper edges.', descEs: 'Bordes de papel doblado.' },
-  'pulparindo.png': { titleEn: 'Pulparindo', titleEs: 'Pulparindo', descEn: 'Tamarind candy.', descEs: 'Dulce de tamarindo.' },
-  'lgbtflag.png': { titleEn: 'Pride Flag', titleEs: 'Bandera del Orgullo', descEn: 'Colored fabric.', descEs: 'Tela de colores.' },
-  'munecalele.png': { titleEn: 'Muñeca Lele', titleEs: 'Muñeca Lele', descEn: 'Traditional rag doll.', descEs: 'Muñeca de trapo tradicional.' },
-  'vynilplayer.png': { titleEn: 'Record Player', titleEs: 'Tocadiscos', descEn: 'Turntable and needle.', descEs: 'Plato y aguja.' },
-  'mazapan.png': { titleEn: 'De la Rosa Mazapán', titleEs: 'Mazapán de la Rosa', descEn: 'Peanut confection.', descEs: 'Dulce de cacahuate.', scaleMod: 0.6 },
-  'galletasolesdonde.png': { titleEn: 'Dondé Soles Cookies', titleEs: 'Galletas Soles Dondé', descEn: 'Cookies from Yucatan.', descEs: 'Galletas de Yucatán.' },
-  'freelifedrink.png': { titleEn: 'Free Life Drink', titleEs: 'Bebida Free Life', descEn: '0 cal drink.', descEs: 'Bebida 0 cal.' },
-  'skyycosmos.png': { titleEn: 'Skyy Cosmos', titleEs: 'Skyy Cosmos', descEn: 'Cosmos drink.', descEs: 'Bebida Cosmos.' },
-  'aspirins.png': { titleEn: 'Aspirin 81mg', titleEs: 'Aspirina 81mg', descEn: 'Slow action.', descEs: 'Acción lenta.', scaleMod: 0.5 },
-  'kitkat.png': { titleEn: 'Kit-Kat Bar', titleEs: 'Barra Kit-Kat', descEn: 'Chocolate bar.', descEs: 'Barra de chocolate.' },
-  'necklace.png': { titleEn: 'Silver Necklace', titleEs: 'Collar de Plata', descEn: 'A special possession.', descEs: 'Una posesión especial.', scaleMod: 0.9 }
+  'pulparindo.webp': { titleEn: 'Pulparindo', titleEs: 'Pulparindo', descEn: 'Tamarind candy.', descEs: 'Dulce de tamarindo.' },
+  'lgbtflag.webp': { titleEn: 'Pride Flag', titleEs: 'Bandera del Orgullo', descEn: 'Colored fabric.', descEs: 'Tela de colores.' },
+  'munecalele.webp': { titleEn: 'Muñeca Lele', titleEs: 'Muñeca Lele', descEn: 'Traditional rag doll.', descEs: 'Muñeca de trapo tradicional.' },
+  'vynilplayer.webp': { titleEn: 'Record Player', titleEs: 'Tocadiscos', descEn: 'Turntable and needle.', descEs: 'Plato y aguja.' },
+  'mazapan.webp': { titleEn: 'De la Rosa Mazapán', titleEs: 'Mazapán de la Rosa', descEn: 'Peanut confection.', descEs: 'Dulce de cacahuate.', scaleMod: 0.6 },
+  'galletasolesdonde.webp': { titleEn: 'Dondé Soles Cookies', titleEs: 'Galletas Soles Dondé', descEn: 'Cookies from Yucatan.', descEs: 'Galletas de Yucatán.' },
+  'freelifedrink.webp': { titleEn: 'Free Life Drink', titleEs: 'Bebida Free Life', descEn: '0 cal drink.', descEs: 'Bebida 0 cal.' },
+  'skyycosmos.webp': { titleEn: 'Skyy Cosmos', titleEs: 'Skyy Cosmos', descEn: 'Cosmos drink.', descEs: 'Bebida Cosmos.' },
+  'aspirins.webp': { titleEn: 'Aspirin 81mg', titleEs: 'Aspirina 81mg', descEn: 'Slow action.', descEs: 'Acción lenta.', scaleMod: 0.5 },
+  'kitkat.webp': { titleEn: 'Kit-Kat Bar', titleEs: 'Barra Kit-Kat', descEn: 'Chocolate bar.', descEs: 'Barra de chocolate.' },
+  'necklace.webp': { titleEn: 'Silver Necklace', titleEs: 'Collar de Plata', descEn: 'A special possession.', descEs: 'Una posesión especial.', scaleMod: 0.9 }
 };
 
 function generateDeskDecorations() {
@@ -360,7 +360,7 @@ function ChapterView() {
         <Polaroid src={chapter.image} alt={chapter.title} credit={chapter.imageCredit} containerStyle={{ margin: 0, position: 'relative', zIndex: 5 }} />
         
         <ScatteredItem 
-          src="/earbuds.png" 
+          src="/earbuds.webp" 
           alt="Nothing Ear"
           title="Nothing Ear"
           description={language === 'EN' ? "Transparent wireless audio." : "Audio inalámbrico transparente."}

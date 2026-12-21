@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 
 const PROD_EMOTICONS = [
   '(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧', '(✿◠‿◠)', '(♡μ_μ)', '(☆ω☆)', '(⌐■_■)', 'ʕ•ᴥ•ʔ',
@@ -17,48 +17,36 @@ const Equalizer = React.memo(({ color }) => {
     for (let i = 0; i < 40; i++) {
       b.push({
         id: `bar-${i}`,
-        x: 20 + i * 48,
-        h1: Math.random() * 100 + 20,
-        h2: Math.random() * 200 + 50,
-        h3: Math.random() * 50 + 10,
-        dur: Math.random() * 2.0 + 1.5
+        s1: ((Math.random() * 100 + 20) / 400).toFixed(3),
+        s2: ((Math.random() * 200 + 50) / 400).toFixed(3),
+        s3: ((Math.random() * 50 + 10) / 400).toFixed(3),
+        dur: (Math.random() * 2.0 + 1.5).toFixed(2)
       });
     }
     return b;
   }, []);
 
   return (
-    <svg className="music-accent-element" style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', height: '50%' }} preserveAspectRatio="none" viewBox="0 0 1920 400">
-      <defs>
-        <linearGradient id="eq-grad" x1="0" y1="400" x2="0" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={color || 'var(--text-color)'} stopOpacity="0" />
-          <stop offset="50%" stopColor={color || 'var(--text-color)'} stopOpacity="0.25" />
-          <stop offset="100%" stopColor={color || 'var(--text-color)'} stopOpacity="0.6" />
-        </linearGradient>
-      </defs>
-      {bars.map(bar => (
-        <line 
-          key={bar.id} 
-          x1={bar.x} 
-          y1="400" 
-          x2={bar.x} 
-          y2="400" 
-          stroke="url(#eq-grad)" 
-          strokeWidth="30" 
-          strokeDasharray="20 10" 
-          strokeLinecap="butt"
-        >
-          <animate 
-            attributeName="y2" 
-            values={`400; ${400 - bar.h1}; ${400 - bar.h2}; ${400 - bar.h3}; 400`} 
-            dur={`${bar.dur}s`} 
-            repeatCount="indefinite" 
-            calcMode="spline"
-            keySplines="0.4 0 0.2 1; 0.4 0 0.2 1; 0.4 0 0.2 1; 0.4 0 0.2 1"
+    <div
+      className="music-accent-element music-eq-stage"
+      style={{ '--eq-color': color || 'var(--text-color)' }}
+      aria-hidden="true"
+    >
+      <div className="music-eq-fade">
+        {bars.map((bar) => (
+          <div
+            key={bar.id}
+            className="music-eq-bar"
+            style={{
+              '--s1': bar.s1,
+              '--s2': bar.s2,
+              '--s3': bar.s3,
+              animationDuration: `${bar.dur}s`
+            }}
           />
-        </line>
-      ))}
-    </svg>
+        ))}
+      </div>
+    </div>
   );
 });
 
@@ -66,14 +54,20 @@ const BouncingLogo = React.memo(({ color }) => (
   <div style={{
     position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'hidden'
   }}>
-    <div style={{
-      animation: 'bounceX 13s linear infinite alternate',
-      position: 'absolute', top: 0, left: 0,
-    }}>
-      <div style={{
-        animation: 'bounceY 9s linear infinite alternate',
+    <div
+      className="music-bouncer-x"
+      style={{
+        animation: 'bounceX 13s linear infinite alternate',
         position: 'absolute', top: 0, left: 0,
-      }}>
+      }}
+    >
+      <div
+        className="music-bouncer-y"
+        style={{
+          animation: 'bounceY 9s linear infinite alternate',
+          position: 'absolute', top: 0, left: 0,
+        }}
+      >
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -132,7 +126,7 @@ const RisingEmoticons = React.memo(({ currentMode, color }) => {
       {particles.map(p => (
         <div
           key={p.id}
-          className="music-accent-element"
+          className="music-accent-element music-rising-emo"
           style={{
             position: 'absolute',
             left: `${p.left}%`,
@@ -153,8 +147,21 @@ const RisingEmoticons = React.memo(({ currentMode, color }) => {
 });
 
 export const MusicGraphics = React.memo(({ color, mode = 'production' }) => {
+  const [isTabHidden, setIsTabHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden
+  );
+
+  useEffect(() => {
+    const onVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', overflow: 'hidden', pointerEvents: 'none', zIndex: -1, contain: 'strict' }}>
+    <div
+      className={isTabHidden ? 'music-graphics-root music-graphics-paused' : 'music-graphics-root'}
+      style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', overflow: 'hidden', pointerEvents: 'none', zIndex: -1, contain: 'strict' }}
+    >
       {/* Main Background Image */}
       <div 
         className="music-bg-img"
@@ -164,7 +171,7 @@ export const MusicGraphics = React.memo(({ color, mode = 'production' }) => {
           left: 0, 
           width: '100%', 
           height: '100%', 
-          backgroundImage: 'url(/media/backgroundmusicthing.png)', 
+          backgroundImage: 'url(/media/backgroundmusicthing.webp)', 
           backgroundSize: 'cover', 
           backgroundPosition: 'center', 
           transition: 'opacity 0.5s ease'

@@ -24,7 +24,7 @@ const CassetteItem = React.memo(({ track, animColor }) => {
           filter: 'drop-shadow(0 10px 15px rgba(0,0,0,0.3))'
         }}
       >
-        <img src="/media/cassette.png" alt="Cassette Tape" loading="lazy" decoding="async" style={{ width: '100%', display: 'block' }} draggable="false" />
+        <img src="/media/cassette.webp" alt="Cassette Tape" loading="lazy" decoding="async" style={{ width: '100%', display: 'block' }} draggable="false" />
         <div style={{
           position: 'absolute',
           top: '16.5%',

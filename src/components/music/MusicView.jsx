@@ -101,7 +101,7 @@ function MusicView() {
                   backgroundColor: c.value,
                   border: animColor === c.value ? '2px solid var(--text-color)' : '2px solid transparent',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
+                  transition: 'transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
                   padding: 0,
                   boxShadow: animColor === c.value ? '0 0 10px rgba(0,0,0,0.2)' : 'none'
                 }}
@@ -231,4 +231,4 @@ function MusicView() {
   );
 }
 
-export default MusicView;
+export default React.memo(MusicView);

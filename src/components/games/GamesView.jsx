@@ -97,33 +97,122 @@ function parsePreviewMedia(rawUrl) {
 function buildClutterItems() {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 900;
   return [
-    { src: '/games/ps2.png', top: isMobile ? '2%' : '5%', left: isMobile ? '2%' : '5%', width: isMobile ? '180px' : '300px', transform: 'rotate(-15deg)' },
-    { src: '/games/dualshock2.png', bottom: isMobile ? '5%' : '10%', right: isMobile ? '2%' : '5%', width: isMobile ? '150px' : '250px', transform: 'rotate(25deg)' },
-    { src: '/games/bot-ster.png', bottom: isMobile ? '2%' : '5%', left: isMobile ? '5%' : '10%', width: isMobile ? '120px' : '200px', transform: 'rotate(-5deg)' },
-    { src: '/games/iphone.png', top: isMobile ? '10%' : '15%', right: isMobile ? '5%' : '15%', width: isMobile ? '100px' : '150px', transform: 'rotate(15deg)' },
-    { src: '/games/xperiax10.png', top: isMobile ? '85%' : '50%', left: isMobile ? '2%' : '2%', width: isMobile ? '90px' : '120px', transform: 'rotate(-30deg)' }
+    { src: '/games/ps2.webp', top: isMobile ? '2%' : '5%', left: isMobile ? '2%' : '5%', width: isMobile ? '180px' : '300px', transform: 'rotate(-15deg)' },
+    { src: '/games/dualshock2.webp', bottom: isMobile ? '5%' : '10%', right: isMobile ? '2%' : '5%', width: isMobile ? '150px' : '250px', transform: 'rotate(25deg)' },
+    { src: '/games/bot-ster.webp', bottom: isMobile ? '2%' : '5%', left: isMobile ? '5%' : '10%', width: isMobile ? '120px' : '200px', transform: 'rotate(-5deg)' },
+    { src: '/games/iphone.webp', top: isMobile ? '10%' : '15%', right: isMobile ? '5%' : '15%', width: isMobile ? '100px' : '150px', transform: 'rotate(15deg)' },
+    { src: '/games/xperiax10.webp', top: isMobile ? '85%' : '50%', left: isMobile ? '2%' : '2%', width: isMobile ? '90px' : '120px', transform: 'rotate(-30deg)' }
   ];
 }
 
 function buildGraphicItems() {
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 900;
   return [
-    { src: 'y2kstar.png', style: { top: isMobile ? '5%' : '20%', left: isMobile ? '80%' : '30%', width: '80px', animationDelay: '0s' } },
-    { src: 'y2kheart.png', style: { top: isMobile ? '15%' : '10%', right: isMobile ? '85%' : '35%', width: '90px', animationDelay: '1s' } },
-    { src: 'y2ksphere.png', style: { bottom: isMobile ? '15%' : '20%', left: isMobile ? '80%' : '25%', width: '120px', animationDelay: '2s' } },
-    { src: 'y2kflower.png', style: { bottom: isMobile ? '5%' : '30%', right: isMobile ? '85%' : '20%', width: '100px', animationDelay: '0.5s' } },
-    { src: 'y2kstar2.png', style: { top: isMobile ? '40%' : '40%', right: '5%', width: '70px', animationDelay: '1.5s' } },
-    { src: 'y2keart.png', style: { bottom: isMobile ? '40%' : '15%', right: isMobile ? '10%' : '40%', width: '85px', animationDelay: '2.5s' } },
-    { src: 'y2kclover.png', style: { top: isMobile ? '60%' : '60%', left: isMobile ? '5%' : '15%', width: '95px', animationDelay: '0.2s' } },
-    { src: 'y2kflag.png', style: { top: isMobile ? '2%' : '5%', left: '50%', width: '110px', animationDelay: '1.2s' } },
-    { src: 'y2kshine.png', style: { bottom: isMobile ? '2%' : '5%', left: '45%', width: '60px', animationDelay: '0.8s' } }
+    { src: 'y2kstar.webp', style: { top: isMobile ? '5%' : '20%', left: isMobile ? '80%' : '30%', width: '80px', animationDelay: '0s' } },
+    { src: 'y2kheart.webp', style: { top: isMobile ? '15%' : '10%', right: isMobile ? '85%' : '35%', width: '90px', animationDelay: '1s' } },
+    { src: 'y2ksphere.webp', style: { bottom: isMobile ? '15%' : '20%', left: isMobile ? '80%' : '25%', width: '120px', animationDelay: '2s' } },
+    { src: 'y2kflower.webp', style: { bottom: isMobile ? '5%' : '30%', right: isMobile ? '85%' : '20%', width: '100px', animationDelay: '0.5s' } },
+    { src: 'y2kstar2.webp', style: { top: isMobile ? '40%' : '40%', right: '5%', width: '70px', animationDelay: '1.5s' } },
+    { src: 'y2keart.webp', style: { bottom: isMobile ? '40%' : '15%', right: isMobile ? '10%' : '40%', width: '85px', animationDelay: '2.5s' } },
+    { src: 'y2kclover.webp', style: { top: isMobile ? '60%' : '60%', left: isMobile ? '5%' : '15%', width: '95px', animationDelay: '0.2s' } },
+    { src: 'y2kflag.webp', style: { top: isMobile ? '2%' : '5%', left: '50%', width: '110px', animationDelay: '1.2s' } },
+    { src: 'y2kshine.webp', style: { bottom: isMobile ? '2%' : '5%', left: '45%', width: '60px', animationDelay: '0.8s' } }
   ];
 }
+
+const GamesAmbientLayers = React.memo(function GamesAmbientLayers({ rapidRays, aeroBubbles }) {
+  return (
+    <>
+      <div className="mesh-orb orb-1"></div>
+      <div className="mesh-orb orb-2"></div>
+      <div className="mesh-orb orb-3"></div>
+      <div className="aurora-ray ray-1"></div>
+      <div className="aurora-ray ray-2"></div>
+      <div className="aurora-ray ray-4"></div>
+
+      {rapidRays.map((ray, i) => (
+        <div
+          key={`ray-${i}`}
+          className="aurora-ray sharp-ray"
+          style={{
+            top: ray.top,
+            animationDuration: ray.duration,
+            animationDelay: ray.delay,
+            '--ray-rot': ray.rotate,
+            '--ray-op': ray.opacity
+          }}
+        />
+      ))}
+      <div className="aero-bubbles">
+        {aeroBubbles.map((bubble, i) => (
+          <div
+            key={`bubble-${i}`}
+            className="aero-bubble"
+            style={{
+              width: bubble.size,
+              height: bubble.size,
+              left: bubble.left,
+              animationDuration: bubble.duration,
+              animationDelay: bubble.delay,
+              '--iri-rot': bubble.iriRot,
+              '--iri-hue-deg': bubble.iriHueDeg
+            }}
+          />
+        ))}
+      </div>
+    </>
+  );
+});
+
+const GamesClutter = React.memo(function GamesClutter({ items }) {
+  return (
+    <div className="games-clutter">
+      {items.map((item, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, scale: 0.5, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 1.2, delay: i * 0.15, type: 'spring', bounce: 0.4 }}
+          style={{ position: 'absolute', top: item.top, bottom: item.bottom, left: item.left, right: item.right, width: item.width }}
+        >
+          <img src={item.src} alt="" loading="lazy" decoding="async" className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
+        </motion.div>
+      ))}
+    </div>
+  );
+});
+
+const GamesGraphics = React.memo(function GamesGraphics({ items }) {
+  return (
+    <div className="games-graphics">
+      {items.map((g, i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0, scale: 0, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 1, delay: 0.3 + i * 0.1, type: 'spring', bounce: 0.5 }}
+          style={{ position: 'absolute', top: g.style.top, bottom: g.style.bottom, left: g.style.left, right: g.style.right, width: g.style.width }}
+        >
+          <img src={`/games/graphics/${g.src}`} alt="" loading="lazy" decoding="async" className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
+        </motion.div>
+      ))}
+    </div>
+  );
+});
 
 function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden
+  );
   const [themeIdx, setThemeIdx] = useState(0);
+
+  useEffect(() => {
+    const onVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
   const [themeChangeCount, setThemeChangeCount] = useState(0);
   const [themePulses, setThemePulses] = useState([]);
   const themeIdxRef = useRef(0);
@@ -194,7 +283,7 @@ function GamesView() {
         duration: `${Math.random() * 10 + 10}s`,
         delay: `-${Math.random() * 10}s`,
         iriRot: `${Math.random() * 360}deg`,
-        iriHue: `${Math.random() * 90 - 45}deg`
+        iriHueDeg: Math.round(Math.random() * 90 - 45)
       };
     });
   }, []);
@@ -307,12 +396,12 @@ function GamesView() {
   useEffect(() => {
     const vid = crtVideoRef.current;
     if (!vid) return;
-    if (isModalOpen) {
+    if (isModalOpen || isTabHidden) {
       vid.pause();
     } else {
       vid.play().catch(() => {});
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, isTabHidden]);
 
   const previewMedia = useMemo(
     () => parsePreviewMedia(screenGame.previewVideoUrl),
@@ -341,7 +430,7 @@ function GamesView() {
     <PageWrapper className="games-page">
       <BackButton />
       <div
-        className="games-wall"
+        className={`games-wall${isModalOpen || isTabHidden ? ' games-paused' : ''}`}
         style={{
           '--theme-c1': activeTheme.c1,
           '--theme-c2': activeTheme.c2,
@@ -352,43 +441,7 @@ function GamesView() {
         }}
       >
         <div className="games-fullbleed-bg">
-          <div className="mesh-orb orb-1"></div>
-          <div className="mesh-orb orb-2"></div>
-          <div className="mesh-orb orb-3"></div>
-          <div className="aurora-ray ray-1"></div>
-          <div className="aurora-ray ray-2"></div>
-          <div className="aurora-ray ray-4"></div>
-
-          {rapidRays.map((ray, i) => (
-            <div
-              key={`ray-${i}`}
-              className="aurora-ray sharp-ray"
-              style={{
-                top: ray.top,
-                animationDuration: ray.duration,
-                animationDelay: ray.delay,
-                '--ray-rot': ray.rotate,
-                '--ray-op': ray.opacity
-              }}
-            />
-          ))}
-          <div className="aero-bubbles">
-            {aeroBubbles.map((bubble, i) => (
-              <div
-                key={`bubble-${i}`}
-                className="aero-bubble"
-                style={{
-                  width: bubble.size,
-                  height: bubble.size,
-                  left: bubble.left,
-                  animationDuration: bubble.duration,
-                  animationDelay: bubble.delay,
-                  '--iri-rot': bubble.iriRot,
-                  '--iri-hue': bubble.iriHue
-                }}
-              />
-            ))}
-          </div>
+          <GamesAmbientLayers rapidRays={rapidRays} aeroBubbles={aeroBubbles} />
 
           {/* Smooth Frutiger Aero liquid-glass aurora wave & caustic bloom on theme transitions */}
           <AnimatePresence>
@@ -504,34 +557,10 @@ function GamesView() {
         </motion.button>
 
         {/* Background Clutter (Skeuomorphic Devices) */}
-        <div className="games-clutter">
-          {clutterItems.map((item, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, scale: 0.5, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-              transition={{ duration: 1.2, delay: i * 0.15, type: 'spring', bounce: 0.4 }}
-              style={{ position: 'absolute', top: item.top, bottom: item.bottom, left: item.left, right: item.right, width: item.width }}
-            >
-              <img src={item.src} alt="" loading="lazy" decoding="async" className="clutter-img" style={{ width: '100%', transform: item.transform, filter: 'drop-shadow(0 20px 30px rgba(0,0,0,0.5))', position: 'relative' }} />
-            </motion.div>
-          ))}
-        </div>
+        <GamesClutter items={clutterItems} />
 
         {/* Y2K Graphic Elements */}
-        <div className="games-graphics">
-          {graphicItems.map((g, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, scale: 0, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-              transition={{ duration: 1, delay: 0.3 + i * 0.1, type: 'spring', bounce: 0.5 }}
-              style={{ position: 'absolute', top: g.style.top, bottom: g.style.bottom, left: g.style.left, right: g.style.right, width: g.style.width }}
-            >
-              <img src={`/games/graphics/${g.src}`} alt="" loading="lazy" decoding="async" className="graphic-img" style={{ width: '100%', animationDelay: g.style.animationDelay, position: 'relative' }} />
-            </motion.div>
-          ))}
-        </div>
+        <GamesGraphics items={graphicItems} />
 
         <div className="games-container">
           <div className="games-info">
@@ -623,12 +652,11 @@ function GamesView() {
               initial={{ opacity: 0, rotateY: -30, rotateX: 10, scale: 0.8, filter: 'blur(15px)' }}
               animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
               transition={{ duration: 1.5, delay: 0.3, type: 'spring', bounce: 0.4 }}
-              style={{ willChange: 'transform' }}
             >
-              {/* Fallback box if imacg3.png is missing. Add your PNG to public/imacg3.png! */}
+              {/* Fallback box if imacg3.webp is missing. */}
               <div className="imac-image-placeholder">
                 <img
-                  src="/games/imacg3.png"
+                  src="/games/imacg3.webp"
                   alt="iMac G3"
                   fetchPriority="high"
                   decoding="async"

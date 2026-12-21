@@ -119,7 +119,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
         {[...Array(6)].map((_, i) => (
           <img 
             key={i}
-            src="/media/cassette.png" 
+            src="/media/cassette.webp" 
             alt="" 
             decoding="async"
             style={{ 
@@ -135,7 +135,7 @@ const CassetteModal = ({ layoutIdId, track, animColor, onClose }) => {
         ))}
         
         <img 
-          src="/media/cassette.png" 
+          src="/media/cassette.webp" 
           alt="Cassette Tape" 
           decoding="async"
           style={{ width: '100%', display: 'block', position: 'relative', zIndex: 1, transform: 'translateZ(0px)' }} 

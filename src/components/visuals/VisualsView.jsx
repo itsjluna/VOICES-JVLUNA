@@ -13,11 +13,37 @@ const Sketchpad = React.lazy(() => import('./Sketchpad'));
 const EMPTY_VISUALS = [];
 const FRAME_COLORS = ['frame-gold', 'frame-silver', 'frame-wood'];
 const SOUVENIRS = [
-  { src: '/souvenirs/conepine.png', style: { top: '10%', left: '5%', '--rot': '-15deg', width: '80px', '--float-duration': '6s' } },
-  { src: '/souvenirs/mapleleaf.png', style: { top: '30%', right: '8%', '--rot': '25deg', width: '90px', '--float-duration': '8s' } },
-  { src: '/souvenirs/marquesitayucateca.png', style: { top: '60%', left: '12%', '--rot': '-5deg', width: '120px', '--float-duration': '7s' } },
-  { src: '/souvenirs/conepine.png', style: { top: '80%', right: '15%', '--rot': '45deg', width: '60px', '--float-duration': '9s' } }
+  { src: '/souvenirs/conepine.webp', style: { top: '10%', left: '5%', '--rot': '-15deg', width: '80px', '--float-duration': '6s' } },
+  { src: '/souvenirs/mapleleaf.webp', style: { top: '30%', right: '8%', '--rot': '25deg', width: '90px', '--float-duration': '8s' } },
+  { src: '/souvenirs/marquesitayucateca.webp', style: { top: '60%', left: '12%', '--rot': '-5deg', width: '120px', '--float-duration': '7s' } },
+  { src: '/souvenirs/conepine.webp', style: { top: '80%', right: '15%', '--rot': '45deg', width: '60px', '--float-duration': '9s' } }
 ];
+
+const MuseumBackground = React.memo(function MuseumBackground({ watercolorBlooms }) {
+  return (
+    <div className="museum-wall">
+      {watercolorBlooms.map(bloom => (
+        <div
+          key={bloom.id}
+          className="watercolor-bloom"
+          style={{
+            left: bloom.left,
+            top: bloom.top,
+            width: bloom.width,
+            height: bloom.height,
+            '--bloom-color': bloom.color,
+            borderRadius: bloom.borderRadius,
+            '--duration': bloom.duration,
+            animationDelay: bloom.delay
+          }}
+        />
+      ))}
+      {SOUVENIRS.map((sov, idx) => (
+        <img key={idx} src={sov.src} loading="lazy" decoding="async" className="souvenir-bg" style={sov.style} alt="" />
+      ))}
+    </div>
+  );
+});
 
 function getInitialColumns() {
   if (typeof window === 'undefined') return 3;
@@ -38,7 +64,16 @@ function VisualsView() {
   const [selectedVisual, setSelectedVisual] = useState(null);
   const [columnsCount, setColumnsCount] = useState(getInitialColumns);
   const [isSketchpadOpen, setIsSketchpadOpen] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden
+  );
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
+
+  useEffect(() => {
+    const onVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
   const [showTapHint, setShowTapHint] = useState(() => {
     try {
       return localStorage.getItem('voices_visuals_hint_seen') !== 'true';
@@ -128,7 +163,7 @@ function VisualsView() {
       const br2 = Math.floor(40 + Math.random() * 20);
       const br3 = Math.floor(40 + Math.random() * 20);
       const br4 = Math.floor(40 + Math.random() * 20);
-      const size = Math.random() * 100 + 100; // 100px to 200px
+      const size = (Math.random() * 100 + 100) * 1.45; // Expanded to match soft radial watercolor spread without GPU blur pass
       return {
         id: i,
         left: `${Math.random() * 90 + 5}vw`,
@@ -143,35 +178,17 @@ function VisualsView() {
     });
   }, []);
 
+  const isPaused = Boolean(selectedVisual) || isSketchpadOpen || isTabHidden;
+
   return (
-    <div style={{ minHeight: '100vh', position: 'relative' }}>
+    <div className={isPaused ? 'visuals-page-root visuals-paused' : 'visuals-page-root'} style={{ minHeight: '100vh', position: 'relative' }}>
       <PageWrapper 
         isLoading={isLoading} 
         loadingTextEn="Preparing gallery..." 
         loadingTextEs="Preparando galería..."
         style={{ minHeight: '100vh' }}
       >
-        <div className="museum-wall">
-          {watercolorBlooms.map(bloom => (
-            <div 
-              key={bloom.id}
-              className="watercolor-bloom"
-              style={{
-                left: bloom.left,
-                top: bloom.top,
-                width: bloom.width,
-                height: bloom.height,
-                backgroundColor: bloom.color,
-                borderRadius: bloom.borderRadius,
-                '--duration': bloom.duration,
-                animationDelay: bloom.delay
-              }}
-            />
-          ))}
-          {SOUVENIRS.map((sov, idx) => (
-            <img key={idx} src={sov.src} loading="lazy" decoding="async" className="souvenir-bg" style={sov.style} alt="" />
-          ))}
-        </div>
+        <MuseumBackground watercolorBlooms={watercolorBlooms} />
         
         <BackButton />
 
