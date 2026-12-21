@@ -128,11 +128,6 @@ function CardView() {
         <IndexScatter />
         <BackButton />
 
-        <div className="editorial-margin left">
-          {language === 'EN' ? 'CALLING CARD — LINKS' : 'TARJETA — ENLACES'}
-        </div>
-        <div className="editorial-margin right">{card.name.toUpperCase()}</div>
-
         <motion.main
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}

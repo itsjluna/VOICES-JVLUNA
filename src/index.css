@@ -462,36 +462,6 @@ button {
   mix-blend-mode: screen;
 }
 
-/* Vertical editorial marginalia */
-.editorial-margin {
-  position: fixed;
-  top: 50%;
-  transform: translateY(-50%) rotate(180deg);
-  writing-mode: vertical-rl;
-  font-family: var(--font-sans);
-  font-size: 0.65rem;
-  letter-spacing: 0.4em;
-  color: var(--text-color);
-  opacity: 0.3;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.editorial-margin.left {
-  left: 1rem;
-}
-
-.editorial-margin.right {
-  right: 1rem;
-  transform: translateY(-50%) rotate(0deg);
-}
-
-@media (max-width: 1100px) {
-  .editorial-margin {
-    display: none;
-  }
-}
-
 /* --- Post-it Notes --- */
 .post-it-wrapper {
   position: absolute;

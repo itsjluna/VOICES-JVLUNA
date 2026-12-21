@@ -336,10 +336,6 @@ function VentView() {
           />
         ))}
 
-        <div className="editorial-margin left" style={{ color: isNotebook ? '#777' : '#555', left: isNotebook ? '-60px' : '-40px' }}>
-          {language === 'EN' ? 'VENT Nº ' : 'DESAHOGO Nº '}{id ? id.slice(-4).toUpperCase() : 'XXXX'}
-        </div>
-
         <div className="entry-header">
           <h1 style={{ 
             fontFamily: isNotebook ? '"Permanent Marker", cursive' : '"Reenie Beanie", cursive',

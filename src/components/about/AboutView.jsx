@@ -331,13 +331,6 @@ function AboutView() {
       >
         <AboutMixedMediaBackdrop isPaused={isTabHidden} />
 
-        <div className="editorial-margin left">
-          {language === 'EN' ? 'DOSSIER 00 — WHO IS J VIOLET LUNA' : 'DOSSIER 00 — QUIÉN ES J VIOLET LUNA'}
-        </div>
-        <div className="editorial-margin right">
-          {language === 'EN' ? 'MIXED MEDIA — EDITION ONE' : 'TÉCNICA MIXTA — EDICIÓN UNO'}
-        </div>
-
         <BackButton />
 
         <div className="book-layout">

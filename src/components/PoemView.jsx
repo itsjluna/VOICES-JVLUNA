@@ -128,9 +128,6 @@ function PoemView() {
       {!PERF_LITE && <PoemBackground theme={poem.theme} />}
       <BackButton />
 
-      <div className="editorial-margin left">
-        {language === 'EN' ? 'ENTRY Nº ' : 'ENTRADA Nº '}{id.slice(-4).toUpperCase()} — PATHS
-      </div>
       <div className="book-layout book-page-aesthetic">
         <motion.div 
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}

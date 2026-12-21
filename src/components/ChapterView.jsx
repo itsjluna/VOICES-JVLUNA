@@ -456,10 +456,6 @@ function ChapterView() {
       {!PERF_LITE && <SeasonLayer theme={chapter.theme} />}
       <BackButton />
 
-      <div className="editorial-margin left">
-        VOL. {id.slice(-4).toUpperCase()} — {language === 'EN' ? 'CHAPTER' : 'CAPÍTULO'}
-      </div>
-
       {!PERF_LITE && <SeasonDebris theme={chapter.theme} />}
 
       <div className="book-layout">

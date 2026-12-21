@@ -166,10 +166,6 @@ function WelcomeScreen() {
           </Link>
         </div>
       </motion.div>
-      
-      {/* Decorative Marginalia */}
-      <div className="editorial-margin left" style={{ opacity: 0.5 }}>{language === 'EN' ? 'ARCHIVE ENTRY — SEASONS' : 'ENTRADA DE ARCHIVO — TEMPORADAS'}</div>
-      <div className="editorial-margin right" style={{ opacity: 0.5 }}>{language === 'EN' ? 'EDITION ONE' : 'EDICIÓN UNO'}</div>
     </PageWrapper>
   );
 }
