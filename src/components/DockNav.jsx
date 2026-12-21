@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaSun, FaMoon, FaHome, FaBookOpen, FaLanguage, FaStickyNote, FaCamera, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage, FaTerminal } from 'react-icons/fa';
+import { FaSun, FaMoon, FaHome, FaBookOpen, FaLanguage, FaStickyNote, FaCamera, FaFilm, FaGamepad, FaPalette, FaMusic, FaImage, FaTerminal, FaUser } from 'react-icons/fa';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -102,6 +102,13 @@ function DockNav() {
             isDark={isDark}
           />
         </div>
+        <DockButton 
+          icon={<FaUser size={18} color={location.pathname === '/about' ? activeColor : inactiveColor} />} 
+          label={language === 'EN' ? 'About' : 'Acerca'}
+          active={location.pathname === '/about'} 
+          onClick={() => { navigate('/about'); setIsArtMenuOpen(false); }} 
+          isDark={isDark}
+        />
         <div style={{ width: '1px', height: '24px', background: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)', flexShrink: 0 }} />
         <DockButton 
           icon={isDark ? <FaSun size={20} color={inactiveColor} /> : <FaMoon size={20} color={inactiveColor} />} 
@@ -144,6 +151,8 @@ function DockNav() {
               gap: '0.5rem',
               minWidth: '200px',
               width: 'max-content',
+              maxHeight: '72vh',
+              overflowY: 'auto',
               zIndex: 5001
             }}
           >

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Editor from 'react-simple-wysiwyg';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal, FaGamepad } from 'react-icons/fa';
+import { FaBookOpen, FaTicketAlt, FaFileAlt, FaArrowUp, FaArrowDown, FaImage, FaStickyNote, FaChevronDown, FaChevronRight, FaPlus, FaExpand, FaCompress, FaMusic, FaTerminal, FaGamepad, FaUser, FaIdCard } from 'react-icons/fa';
 import { createClient } from '@supabase/supabase-js';
 import api from '../api';
 
@@ -45,6 +45,44 @@ function AdminDashboard() {
 
   const [gameForm, setGameForm] = useState({ _id: null, title: '', genreEn: '', genreEs: '', descriptionEn: '', descriptionEs: '', previewVideoUrl: '', playEmbedUrl: '', externalUrl: '', externalLabelEn: '', externalLabelEs: '' });
   const [isGameModalOpen, setIsGameModalOpen] = useState(false);
+
+  const [aboutForm, setAboutForm] = useState({
+    titleEn: '',
+    titleEs: '',
+    subtitleEn: '',
+    subtitleEs: '',
+    bioEn: '',
+    bioEs: '',
+    projectsIntroEn: '',
+    projectsIntroEs: '',
+    portraitImage: '',
+    portraitCredit: '',
+    writersNoteEn: '',
+    writersNoteEs: '',
+    projectBlurbs: {
+      lettersEn: '', lettersEs: '',
+      visualsEn: '', visualsEs: '',
+      videoEn: '', videoEs: '',
+      gamesEn: '', gamesEs: '',
+      devEn: '', devEs: '',
+      musicEn: '', musicEs: ''
+    }
+  });
+  const [isSavingAbout, setIsSavingAbout] = useState(false);
+  const [aboutSavedNotice, setAboutSavedNotice] = useState('');
+
+  const [cardForm, setCardForm] = useState({
+    name: '',
+    handle: '',
+    taglineEn: '',
+    taglineEs: '',
+    avatarImage: '',
+    footerNoteEn: '',
+    footerNoteEs: '',
+    links: []
+  });
+  const [isSavingCard, setIsSavingCard] = useState(false);
+  const [cardSavedNotice, setCardSavedNotice] = useState('');
 
   const [expandedChapters, setExpandedChapters] = useState(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -232,14 +270,16 @@ function AdminDashboard() {
 
   const fetchData = async () => {
     try {
-      const [chapRes, poemRes, trackRes, videoRes, visualRes, devRes, gameRes] = await Promise.all([
+      const [chapRes, poemRes, trackRes, videoRes, visualRes, devRes, gameRes, aboutRes, cardRes] = await Promise.all([
         api.get('/chapters?lean=true'),
         api.get('/poems?lean=true'),
         api.get('/tracks'),
         api.get('/videos'),
         api.get('/visuals'),
         api.get('/dev-projects'),
-        api.get('/games')
+        api.get('/games'),
+        api.get('/about'),
+        api.get('/card')
       ]);
       setChapters(chapRes.data);
       setPoems(poemRes.data);
@@ -248,9 +288,143 @@ function AdminDashboard() {
       setVisuals(visualRes.data);
       setDevProjects(devRes.data);
       setGames(gameRes.data);
+      if (aboutRes.data) {
+        const a = aboutRes.data;
+        setAboutForm({
+          titleEn: a.titleEn || '',
+          titleEs: a.titleEs || '',
+          subtitleEn: a.subtitleEn || '',
+          subtitleEs: a.subtitleEs || '',
+          bioEn: a.bioEn || '',
+          bioEs: a.bioEs || '',
+          projectsIntroEn: a.projectsIntroEn || '',
+          projectsIntroEs: a.projectsIntroEs || '',
+          portraitImage: a.portraitImage || '',
+          portraitCredit: a.portraitCredit || '',
+          writersNoteEn: a.writersNoteEn || '',
+          writersNoteEs: a.writersNoteEs || '',
+          projectBlurbs: {
+            lettersEn: a.projectBlurbs?.lettersEn || '',
+            lettersEs: a.projectBlurbs?.lettersEs || '',
+            visualsEn: a.projectBlurbs?.visualsEn || '',
+            visualsEs: a.projectBlurbs?.visualsEs || '',
+            videoEn: a.projectBlurbs?.videoEn || '',
+            videoEs: a.projectBlurbs?.videoEs || '',
+            gamesEn: a.projectBlurbs?.gamesEn || '',
+            gamesEs: a.projectBlurbs?.gamesEs || '',
+            devEn: a.projectBlurbs?.devEn || '',
+            devEs: a.projectBlurbs?.devEs || '',
+            musicEn: a.projectBlurbs?.musicEn || '',
+            musicEs: a.projectBlurbs?.musicEs || ''
+          }
+        });
+      }
+      if (cardRes.data) {
+        const c = cardRes.data;
+        setCardForm({
+          name: c.name || '',
+          handle: c.handle || '',
+          taglineEn: c.taglineEn || '',
+          taglineEs: c.taglineEs || '',
+          avatarImage: c.avatarImage || '',
+          footerNoteEn: c.footerNoteEn || '',
+          footerNoteEs: c.footerNoteEs || '',
+          links: Array.isArray(c.links) ? c.links : []
+        });
+      }
     } catch (err) {
       console.error(err);
       if (err.response?.status === 401) handleLogout();
+    }
+  };
+
+  const handleCardAvatarChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      alert('File is too large (max 15MB)');
+      return;
+    }
+    setCardForm(prev => ({ ...prev, avatarImage: 'Uploading...' }));
+    const url = await uploadFileToSupabase(file, 'card_avatar');
+    setCardForm(prev => ({ ...prev, avatarImage: url || '' }));
+  };
+
+  const addCardLink = () => {
+    setCardForm(prev => ({
+      ...prev,
+      links: [...prev.links, { titleEn: '', titleEs: '', url: '', icon: 'link', enabled: true }]
+    }));
+  };
+
+  const updateCardLink = (index, field, value) => {
+    setCardForm(prev => {
+      const next = [...prev.links];
+      next[index] = { ...next[index], [field]: value };
+      return { ...prev, links: next };
+    });
+  };
+
+  const moveCardLink = (index, direction) => {
+    setCardForm(prev => {
+      const next = [...prev.links];
+      if (direction === 'up' && index > 0) {
+        [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      } else if (direction === 'down' && index < next.length - 1) {
+        [next[index + 1], next[index]] = [next[index], next[index + 1]];
+      }
+      return { ...prev, links: next };
+    });
+  };
+
+  const removeCardLink = (index) => {
+    setCardForm(prev => ({
+      ...prev,
+      links: prev.links.filter((_, i) => i !== index)
+    }));
+  };
+
+  const saveCard = async (e) => {
+    e.preventDefault();
+    setIsSavingCard(true);
+    setCardSavedNotice('');
+    try {
+      await api.put('/card', cardForm);
+      setCardSavedNotice('Saved /card view!');
+      setTimeout(() => setCardSavedNotice(''), 3500);
+    } catch (err) {
+      console.error('Failed to save card:', err);
+      alert('Failed to save Card view.');
+    } finally {
+      setIsSavingCard(false);
+    }
+  };
+
+  const handleAboutPortraitChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      alert('File is too large (max 15MB)');
+      return;
+    }
+    setAboutForm(prev => ({ ...prev, portraitImage: 'Uploading...' }));
+    const url = await uploadFileToSupabase(file, 'about_portrait');
+    setAboutForm(prev => ({ ...prev, portraitImage: url || '' }));
+  };
+
+  const saveAbout = async (e) => {
+    e.preventDefault();
+    setIsSavingAbout(true);
+    setAboutSavedNotice('');
+    try {
+      await api.put('/about', aboutForm);
+      setAboutSavedNotice('Saved /about entry!');
+      setTimeout(() => setAboutSavedNotice(''), 3500);
+    } catch (err) {
+      console.error('Failed to save about:', err);
+      alert('Failed to save About entry.');
+    } finally {
+      setIsSavingAbout(false);
     }
   };
 
@@ -861,6 +1035,20 @@ function AdminDashboard() {
           >
             <FaGamepad size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Add Game</span>}
           </button>
+          <button 
+            onClick={() => setActiveTab('about')} 
+            style={{ padding: isScrolled ? '0.5rem' : '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', color: 'var(--text-color)', border: 'none', cursor: 'pointer' }}
+            title="Edit About Entry"
+          >
+            <FaUser size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>About</span>}
+          </button>
+          <button 
+            onClick={() => setActiveTab('card')} 
+            style={{ padding: isScrolled ? '0.5rem' : '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'transparent', color: 'var(--text-color)', border: 'none', cursor: 'pointer' }}
+            title="Edit Card View"
+          >
+            <FaIdCard size={16} /> {!isScrolled && <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Card</span>}
+          </button>
           {selectedItems.size > 0 && (
             <button 
               onClick={handleBulkDelete}
@@ -926,6 +1114,18 @@ function AdminDashboard() {
             style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'games' ? 'var(--text-color)' : 'transparent', color: activeTab === 'games' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
           >
             Games
+          </button>
+          <button 
+            onClick={() => setActiveTab('about')}
+            style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'about' ? 'var(--text-color)' : 'transparent', color: activeTab === 'about' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+          >
+            About
+          </button>
+          <button 
+            onClick={() => setActiveTab('card')}
+            style={{ padding: '0.6rem 1.2rem', borderRadius: '20px', border: 'none', background: activeTab === 'card' ? 'var(--text-color)' : 'transparent', color: activeTab === 'card' ? 'var(--bg-color)' : 'var(--text-color)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+          >
+            Card
           </button>
         </div>
 
@@ -1168,6 +1368,368 @@ function AdminDashboard() {
                 </div>
               </li>
             ))
+        ) : activeTab === 'about' ? (
+          <li style={{ display: 'block', padding: 0, border: 'none' }}>
+            <form onSubmit={saveAbout} className="admin-form glass-panel" style={{ borderRadius: '16px', padding: '2rem', marginBottom: '4rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <h3 style={{ margin: 0 }}>About Page Entry (/about)</h3>
+                <a href="/about" target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', textDecoration: 'underline' }}>
+                  Preview /about &rarr;
+                </a>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="Heading (EN) — e.g. Who is J Violet Luna?"
+                  value={aboutForm.titleEn}
+                  onChange={e => setAboutForm({ ...aboutForm, titleEn: e.target.value })}
+                  style={{ flex: '1 1 260px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Heading (ES) — e.g. ¿Quién es J Violet Luna?"
+                  value={aboutForm.titleEs}
+                  onChange={e => setAboutForm({ ...aboutForm, titleEs: e.target.value })}
+                  style={{ flex: '1 1 260px' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="Subtitle / Tagline (EN)"
+                  value={aboutForm.subtitleEn}
+                  onChange={e => setAboutForm({ ...aboutForm, subtitleEn: e.target.value })}
+                  style={{ flex: '1 1 260px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Subtitle / Tagline (ES)"
+                  value={aboutForm.subtitleEs}
+                  onChange={e => setAboutForm({ ...aboutForm, subtitleEs: e.target.value })}
+                  style={{ flex: '1 1 260px' }}
+                />
+              </div>
+
+              <label style={{ fontWeight: 600, marginTop: '0.5rem' }}>Polaroid Portrait Image (Max 15MB)</label>
+              <input type="file" accept="image/*" onChange={handleAboutPortraitChange} />
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="Or paste portrait image URL"
+                  value={aboutForm.portraitImage}
+                  onChange={e => setAboutForm({ ...aboutForm, portraitImage: e.target.value })}
+                  style={{ flex: '2 1 260px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Polaroid Marker Credit (e.g. J.V.L.)"
+                  value={aboutForm.portraitCredit}
+                  onChange={e => setAboutForm({ ...aboutForm, portraitCredit: e.target.value })}
+                  style={{ flex: '1 1 180px' }}
+                />
+              </div>
+              {aboutForm.portraitImage && aboutForm.portraitImage !== 'Uploading...' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  <img
+                    src={aboutForm.portraitImage}
+                    alt="About portrait preview"
+                    style={{ width: '160px', maxHeight: '200px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-color)' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAboutForm({ ...aboutForm, portraitImage: '' })}
+                    style={{ padding: '0.4rem 0.8rem', fontSize: '0.78rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}
+                  >
+                    Remove Picture
+                  </button>
+                </div>
+              )}
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Who is J Violet Luna? — Biography (EN)</label>
+              <Editor
+                value={aboutForm.bioEn}
+                onChange={e => setAboutForm({ ...aboutForm, bioEn: e.target.value })}
+                containerProps={{ style: { minHeight: '180px', background: 'transparent' } }}
+              />
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>¿Quién es J Violet Luna? — Biografía (ES)</label>
+              <Editor
+                value={aboutForm.bioEs}
+                onChange={e => setAboutForm({ ...aboutForm, bioEs: e.target.value })}
+                containerProps={{ style: { minHeight: '180px', background: 'transparent' } }}
+              />
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>All My Work — Intro Text (EN)</label>
+              <Editor
+                value={aboutForm.projectsIntroEn}
+                onChange={e => setAboutForm({ ...aboutForm, projectsIntroEn: e.target.value })}
+                containerProps={{ style: { minHeight: '140px', background: 'transparent' } }}
+              />
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Todo Mi Trabajo — Texto Introductorio (ES)</label>
+              <Editor
+                value={aboutForm.projectsIntroEs}
+                onChange={e => setAboutForm({ ...aboutForm, projectsIntroEs: e.target.value })}
+                containerProps={{ style: { minHeight: '140px', background: 'transparent' } }}
+              />
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>All My Work — Per-Section Card Texts (leave blank for defaults)</label>
+              {[
+                { key: 'letters', label: 'Letters (/index)' },
+                { key: 'visuals', label: 'Visuals (/visuals)' },
+                { key: 'video', label: 'Videos (/video)' },
+                { key: 'games', label: 'Games (/gamedev)' },
+                { key: 'dev', label: 'Dev (/dev)' },
+                { key: 'music', label: 'Music (/music)' }
+              ].map(({ key, label }) => (
+                <div key={key} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <textarea
+                    rows="2"
+                    placeholder={`${label} blurb (EN)`}
+                    value={aboutForm.projectBlurbs[`${key}En`] || ''}
+                    onChange={e => setAboutForm({
+                      ...aboutForm,
+                      projectBlurbs: { ...aboutForm.projectBlurbs, [`${key}En`]: e.target.value }
+                    })}
+                    style={{ flex: '1 1 240px' }}
+                  />
+                  <textarea
+                    rows="2"
+                    placeholder={`${label} blurb (ES)`}
+                    value={aboutForm.projectBlurbs[`${key}Es`] || ''}
+                    onChange={e => setAboutForm({
+                      ...aboutForm,
+                      projectBlurbs: { ...aboutForm.projectBlurbs, [`${key}Es`]: e.target.value }
+                    })}
+                    style={{ flex: '1 1 240px' }}
+                  />
+                </div>
+              ))}
+
+              <label style={{ fontWeight: 600, marginTop: '0.75rem' }}>Author&apos;s Note / Colophon (optional)</label>
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <textarea
+                  rows="3"
+                  placeholder="Author's Note (EN)"
+                  value={aboutForm.writersNoteEn}
+                  onChange={e => setAboutForm({ ...aboutForm, writersNoteEn: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+                <textarea
+                  rows="3"
+                  placeholder="Nota del Autor (ES)"
+                  value={aboutForm.writersNoteEs}
+                  onChange={e => setAboutForm({ ...aboutForm, writersNoteEs: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
+                <button
+                  type="submit"
+                  disabled={isSavingAbout}
+                  style={{ padding: '1rem 2rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}
+                >
+                  {isSavingAbout ? 'Saving...' : 'Save About Entry'}
+                </button>
+                {aboutSavedNotice && (
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#2ecc71' }}>{aboutSavedNotice}</span>
+                )}
+              </div>
+            </form>
+          </li>
+        ) : activeTab === 'card' ? (
+          <li style={{ display: 'block', padding: 0, border: 'none' }}>
+            <form onSubmit={saveCard} className="admin-form glass-panel" style={{ borderRadius: '16px', padding: '2rem', marginBottom: '4rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <h3 style={{ margin: 0 }}>Card View Editor (/card)</h3>
+                <a href="/card" target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', textDecoration: 'underline' }}>
+                  Preview /card &rarr;
+                </a>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="Display Name (e.g. J Violet Luna)"
+                  value={cardForm.name}
+                  onChange={e => setCardForm({ ...cardForm, name: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Handle / Kicker (e.g. @jvioletluna)"
+                  value={cardForm.handle}
+                  onChange={e => setCardForm({ ...cardForm, handle: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <textarea
+                  rows="2"
+                  placeholder="Bio / Tagline (EN)"
+                  value={cardForm.taglineEn}
+                  onChange={e => setCardForm({ ...cardForm, taglineEn: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+                <textarea
+                  rows="2"
+                  placeholder="Bio / Tagline (ES)"
+                  value={cardForm.taglineEs}
+                  onChange={e => setCardForm({ ...cardForm, taglineEs: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+              </div>
+
+              <label style={{ fontWeight: 600, marginTop: '0.5rem' }}>Card Profile Image (Max 15MB)</label>
+              <input type="file" accept="image/*" onChange={handleCardAvatarChange} />
+              <input
+                type="text"
+                placeholder="Or paste avatar image URL (leave blank to fallback to About portrait / emblem)"
+                value={cardForm.avatarImage}
+                onChange={e => setCardForm({ ...cardForm, avatarImage: e.target.value })}
+              />
+              {cardForm.avatarImage && cardForm.avatarImage !== 'Uploading...' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  <img
+                    src={cardForm.avatarImage}
+                    alt="Card avatar preview"
+                    style={{ width: '96px', height: '96px', objectFit: 'cover', borderRadius: '50%', border: '2px solid var(--border-color)' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCardForm({ ...cardForm, avatarImage: '' })}
+                    style={{ padding: '0.4rem 0.8rem', fontSize: '0.78rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}
+                  >
+                    Remove Picture
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <label style={{ fontWeight: 600 }}>Card Links</label>
+                <button type="button" onClick={addCardLink} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <FaPlus size={12} /> Add Link
+                </button>
+              </div>
+
+              {cardForm.links.length === 0 && (
+                <p style={{ opacity: 0.65, fontSize: '0.85rem', margin: 0 }}>
+                  No custom links saved yet (default PATHS links are shown until you add links here).
+                </p>
+              )}
+
+              {cardForm.links.map((link, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '10px',
+                    padding: '1rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.65rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '0.85rem' }}>Link #{idx + 1}</strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', marginRight: '0.5rem' }}>
+                        <input
+                          type="checkbox"
+                          checked={link.enabled !== false}
+                          onChange={e => updateCardLink(idx, 'enabled', e.target.checked)}
+                        />
+                        Visible
+                      </label>
+                      <button type="button" onClick={() => moveCardLink(idx, 'up')} style={{ padding: '0.25rem 0.45rem', fontSize: '0.75rem' }} title="Move Up"><FaArrowUp /></button>
+                      <button type="button" onClick={() => moveCardLink(idx, 'down')} style={{ padding: '0.25rem 0.45rem', fontSize: '0.75rem' }} title="Move Down"><FaArrowDown /></button>
+                      <button type="button" onClick={() => removeCardLink(idx)} style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem', color: '#ff4d4d', borderColor: '#ff4d4d' }}>Remove</button>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      placeholder="Label (EN)"
+                      value={link.titleEn || ''}
+                      onChange={e => updateCardLink(idx, 'titleEn', e.target.value)}
+                      style={{ flex: '1 1 180px' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="Label (ES)"
+                      value={link.titleEs || ''}
+                      onChange={e => updateCardLink(idx, 'titleEs', e.target.value)}
+                      style={{ flex: '1 1 180px' }}
+                    />
+                    <select
+                      value={link.icon || 'link'}
+                      onChange={e => updateCardLink(idx, 'icon', e.target.value)}
+                      style={{ flex: '0 1 140px' }}
+                    >
+                      <option value="link">Link</option>
+                      <option value="instagram">Instagram</option>
+                      <option value="tiktok">TikTok</option>
+                      <option value="youtube">YouTube</option>
+                      <option value="spotify">Spotify</option>
+                      <option value="soundcloud">SoundCloud</option>
+                      <option value="github">GitHub</option>
+                      <option value="twitter">X / Twitter</option>
+                      <option value="email">Email</option>
+                      <option value="globe">Website</option>
+                      <option value="user">About / Profile</option>
+                      <option value="compass">Anthology</option>
+                      <option value="book">Letters</option>
+                      <option value="palette">Visuals</option>
+                      <option value="film">Videos</option>
+                      <option value="gamepad">Games</option>
+                      <option value="terminal">Dev</option>
+                      <option value="music">Music</option>
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="URL (e.g. https://instagram.com/... , mailto:... , or /about)"
+                    value={link.url || ''}
+                    onChange={e => updateCardLink(idx, 'url', e.target.value)}
+                  />
+                </div>
+              ))}
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                <input
+                  type="text"
+                  placeholder="Footer Note (EN, optional)"
+                  value={cardForm.footerNoteEn}
+                  onChange={e => setCardForm({ ...cardForm, footerNoteEn: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Footer Note (ES, optional)"
+                  value={cardForm.footerNoteEs}
+                  onChange={e => setCardForm({ ...cardForm, footerNoteEs: e.target.value })}
+                  style={{ flex: '1 1 240px' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem' }}>
+                <button
+                  type="submit"
+                  disabled={isSavingCard}
+                  style={{ padding: '1rem 2rem', background: 'var(--text-color)', color: 'var(--bg-color)' }}
+                >
+                  {isSavingCard ? 'Saving...' : 'Save Card View'}
+                </button>
+                {cardSavedNotice && (
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#2ecc71' }}>{cardSavedNotice}</span>
+                )}
+              </div>
+            </form>
+          </li>
         ) : (
           chapters.filter(c => {
             if (activeTab === 'vents' && !c.isVent) return false;

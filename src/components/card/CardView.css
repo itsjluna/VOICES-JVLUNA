@@ -1,0 +1,166 @@
+/* ============================================================
+   CARD VIEW — LINKTREE-STYLE CALLING CARD (INITIAL SCAFFOLD)
+   ============================================================ */
+
+.card-page-root {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding-bottom: 7.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0.5rem auto 2rem;
+  position: relative;
+  z-index: 15;
+}
+
+.card-panel {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.75rem, 5vw, 2.5rem) clamp(1.25rem, 4vw, 2rem);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.card-avatar-ring {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  padding: 4px;
+  background: linear-gradient(135deg, #b566ff, #1ab3ff, #ff5c93);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+.card-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #16151c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-avatar-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-avatar-inner img.is-emblem {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.card-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.card-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 5vw, 2.15rem);
+  letter-spacing: 0.08em;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.card-tagline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  opacity: 0.78;
+  max-width: 340px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.card-links-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.card-link-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.52);
+  color: var(--text-color);
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root.dark .card-link-row {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.card-link-row::after {
+  display: none !important;
+}
+
+@media (hover: hover) {
+  .card-link-row:hover {
+    filter: none !important;
+    transform: translateY(-2px);
+    border-color: var(--text-color);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.card-link-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.card-link-row.is-stub {
+  border-style: dashed;
+  opacity: 0.62;
+  cursor: default;
+  pointer-events: none;
+}
+
+.card-stub-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px dashed currentColor;
+  white-space: nowrap;
+}
+
+.card-footer-note {
+  margin-top: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}

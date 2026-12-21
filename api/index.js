@@ -196,6 +196,58 @@ const gameSchema = new mongoose.Schema({
 });
 gameSchema.index({ order: 1 });
 
+const aboutSchema = new mongoose.Schema({
+  key: { type: String, default: 'main', unique: true },
+  titleEn: { type: String, default: '' },
+  titleEs: { type: String, default: '' },
+  subtitleEn: { type: String, default: '' },
+  subtitleEs: { type: String, default: '' },
+  bioEn: { type: String, default: '' },
+  bioEs: { type: String, default: '' },
+  projectsIntroEn: { type: String, default: '' },
+  projectsIntroEs: { type: String, default: '' },
+  portraitImage: { type: String, default: '' },
+  portraitCredit: { type: String, default: '' },
+  projectBlurbs: {
+    lettersEn: { type: String, default: '' },
+    lettersEs: { type: String, default: '' },
+    visualsEn: { type: String, default: '' },
+    visualsEs: { type: String, default: '' },
+    videoEn: { type: String, default: '' },
+    videoEs: { type: String, default: '' },
+    gamesEn: { type: String, default: '' },
+    gamesEs: { type: String, default: '' },
+    devEn: { type: String, default: '' },
+    devEs: { type: String, default: '' },
+    musicEn: { type: String, default: '' },
+    musicEs: { type: String, default: '' }
+  },
+  writersNoteEn: { type: String, default: '' },
+  writersNoteEs: { type: String, default: '' },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+const cardSchema = new mongoose.Schema({
+  key: { type: String, default: 'main', unique: true },
+  name: { type: String, default: '' },
+  handle: { type: String, default: '' },
+  taglineEn: { type: String, default: '' },
+  taglineEs: { type: String, default: '' },
+  avatarImage: { type: String, default: '' },
+  footerNoteEn: { type: String, default: '' },
+  footerNoteEs: { type: String, default: '' },
+  links: [
+    {
+      titleEn: { type: String, default: '' },
+      titleEs: { type: String, default: '' },
+      url: { type: String, default: '' },
+      icon: { type: String, default: 'link' },
+      enabled: { type: Boolean, default: true }
+    }
+  ],
+  updatedAt: { type: Date, default: Date.now }
+});
+
 const Chapter = mongoose.model('Chapter', chapterSchema);
 const Poem = mongoose.model('Poem', poemSchema);
 const Track = mongoose.model('Track', trackSchema);
@@ -203,6 +255,8 @@ const Video = mongoose.model('Video', videoSchema);
 const Visual = mongoose.model('Visual', visualSchema);
 const DevProject = mongoose.model('DevProject', devProjectSchema);
 const Game = mongoose.model('Game', gameSchema);
+const About = mongoose.model('About', aboutSchema);
+const Card = mongoose.model('Card', cardSchema);
 
 const authMiddleware = (req, res, next) => {
   const token = req.headers.authorization;
@@ -699,6 +753,58 @@ app.delete('/api/games/:id', authMiddleware, async (req, res) => {
   }
 });
 
+// --- About Entry (Singleton) ---
+app.get('/api/about', async (req, res) => {
+  try {
+    setPublicCache(req, res);
+    const about = await About.findOne({ key: 'main' }).lean();
+    res.json(about || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/about', authMiddleware, async (req, res) => {
+  try {
+    const payload = { ...req.body, key: 'main', updatedAt: new Date() };
+    delete payload._id;
+    const about = await About.findOneAndUpdate(
+      { key: 'main' },
+      { $set: payload },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    );
+    res.json(about);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Card View Entry (Singleton) ---
+app.get('/api/card', async (req, res) => {
+  try {
+    setPublicCache(req, res);
+    const card = await Card.findOne({ key: 'main' }).lean();
+    res.json(card || {});
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/card', authMiddleware, async (req, res) => {
+  try {
+    const payload = { ...req.body, key: 'main', updatedAt: new Date() };
+    delete payload._id;
+    const card = await Card.findOneAndUpdate(
+      { key: 'main' },
+      { $set: payload },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    );
+    res.json(card);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/images/random', async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'no-store');
@@ -806,6 +912,16 @@ app.get('/api/seo-bot', async (req, res) => {
     } else if (path.startsWith('/video')) {
       ogTitle = 'Video - PATHS By J Violet Luna';
       ogDescription = 'Filmmaking, Cinematography & Video Projects.';
+    } else if (path.startsWith('/about')) {
+      const about = await About.findOne({ key: 'main' }).lean();
+      ogTitle = `${about?.titleEn || 'Who is J Violet Luna?'} - PATHS`;
+      ogDescription = about?.subtitleEn || about?.bioEn || 'Mixed-media artist dossier and anthology overview by J Violet Luna.';
+      if (about?.portraitImage) ogImage = about.portraitImage;
+    } else if (path.startsWith('/card')) {
+      const card = await Card.findOne({ key: 'main' }).lean();
+      ogTitle = `${card?.name || 'J Violet Luna'} - Card`;
+      ogDescription = card?.taglineEn || 'Links, socials, and creative paths of J Violet Luna.';
+      if (card?.avatarImage) ogImage = card.avatarImage;
     }
   } catch (e) {
     console.error('Error fetching SEO data:', e);

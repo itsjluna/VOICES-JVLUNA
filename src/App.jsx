@@ -22,6 +22,8 @@ const VideoView = React.lazy(() => import('./components/video/VideoView'));
 const GamesView = React.lazy(() => import('./components/games/GamesView'));
 const VisualsView = React.lazy(() => import('./components/visuals/VisualsView'));
 const DevView = React.lazy(() => import('./components/dev/DevView'));
+const AboutView = React.lazy(() => import('./components/about/AboutView'));
+const CardView = React.lazy(() => import('./components/card/CardView'));
 
 const SUSPENSE_FALLBACK = (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--text-color)' }}>
@@ -74,6 +76,8 @@ function AnimatedRoutes() {
           <Route path="/gamedev" element={<GamesView />} />
           <Route path="/dev" element={<DevView />} />
           <Route path="/music" element={<MusicView />} />
+          <Route path="/about" element={<AboutView />} />
+          <Route path="/card" element={<CardView />} />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/error" element={<ErrorView />} />
           <Route path="*" element={<ErrorView fallbackCode={404} />} />

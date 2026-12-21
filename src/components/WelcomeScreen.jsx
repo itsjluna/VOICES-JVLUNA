@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IndexScatter } from './IndexScatter';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -132,6 +132,32 @@ function WelcomeScreen() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <div style={{
+          marginTop: '2.25rem',
+          paddingTop: '1.25rem',
+          borderTop: '1px solid var(--border-color)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '1.5rem',
+          flexWrap: 'wrap',
+          fontSize: '0.78rem',
+          letterSpacing: '2px',
+          textTransform: 'uppercase',
+          fontFamily: 'var(--font-sans)'
+        }}>
+          <Link
+            to="/about"
+            style={{
+              fontSize: 'inherit',
+              letterSpacing: 'inherit',
+              opacity: 0.8
+            }}
+          >
+            {language === 'EN' ? 'Who is J Violet Luna?' : '¿Quién es J Violet Luna?'}
+          </Link>
+        </div>
       </motion.div>
       
       {/* Decorative Marginalia */}
