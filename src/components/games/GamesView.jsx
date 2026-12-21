@@ -203,7 +203,6 @@ const GamesGraphics = React.memo(function GamesGraphics({ items }) {
 function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const imacWrapperRef = useRef(null);
   const [isTabHidden, setIsTabHidden] = useState(
     () => typeof document !== 'undefined' && document.hidden
   );
@@ -213,30 +212,6 @@ function GamesView() {
     const onVisibility = () => setIsTabHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  // Keep CRT 3D perspective strictly proportional to the iMac wrapper width across all viewports
-  // without using CSS containment (which breaks 3D compositing of cross-origin YouTube iframes).
-  useEffect(() => {
-    const el = imacWrapperRef.current;
-    if (!el) return undefined;
-    const syncPersp = () => {
-      const w = el.offsetWidth;
-      if (w > 20) {
-        el.style.setProperty('--imac-persp', `${Math.round(w * 1.02)}px`);
-      }
-    };
-    syncPersp();
-    let ro;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(syncPersp);
-      ro.observe(el);
-    }
-    window.addEventListener('resize', syncPersp, { passive: true });
-    return () => {
-      if (ro) ro.disconnect();
-      window.removeEventListener('resize', syncPersp);
-    };
   }, []);
   const [themeChangeCount, setThemeChangeCount] = useState(0);
   const [themePulses, setThemePulses] = useState([]);
@@ -688,11 +663,11 @@ function GamesView() {
 
           <div className="imac-container">
             <motion.div
-              ref={imacWrapperRef}
               className="imac-wrapper"
               initial={{ opacity: 0, rotateY: -30, rotateX: 10, scale: 0.8, filter: 'blur(15px)' }}
-              animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'none' }}
+              animate={{ opacity: 1, rotateY: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
               transition={{ duration: 1.5, delay: 0.3, type: 'spring', bounce: 0.4 }}
+              style={{ willChange: 'transform' }}
             >
               {/* Fallback box if imacg3.webp is missing. */}
               <div className="imac-image-placeholder">
@@ -717,9 +692,9 @@ function GamesView() {
                         key={previewMedia.src}
                         className="crt-video"
                         src={previewMedia.src}
-                        loading="lazy"
                         title={`${screenGame.title} Trailer`}
                         frameBorder="0"
+                        referrerPolicy="strict-origin-when-cross-origin"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       ></iframe>
                     ) : null

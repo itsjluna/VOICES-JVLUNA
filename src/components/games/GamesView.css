@@ -236,15 +236,7 @@
   align-items: center;
 }
 
-.imac-image-placeholder {
-  position: relative;
-  z-index: 5;
-  width: 100%;
-  pointer-events: none;
-}
-
 .imac-image {
-  display: block;
   width: 100%;
   height: auto;
   position: relative;
@@ -282,17 +274,18 @@
   /* Increased width/height by ~1% to hide any perspective drift gaps safely behind the bezel */
   width: 47.5%;
   height: 49%;
-  -webkit-transform: perspective(var(--imac-persp, 37vw)) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
-  transform: perspective(var(--imac-persp, 37vw)) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
+  -webkit-transform: perspective(37vw) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
+  transform: perspective(37vw) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
 }
 
 @media (max-width: 900px) {
   .imac-screen {
     border-radius: 14% / 0%;
+    /* Keep slightly larger overlap on mobile too */
     width: 47.5%;
     height: 49%;
-    -webkit-transform: perspective(var(--imac-persp, 95vw)) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
-    transform: perspective(var(--imac-persp, 95vw)) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
+    -webkit-transform: perspective(95vw) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
+    transform: perspective(95vw) translate3d(-82.6%, -68.7%, 0px) rotateX(-0.1deg) rotateY(-15.2deg) rotateZ(14.3deg) scale(1, 1) skew(7.1deg, 2deg);
   }
 }
 
@@ -306,20 +299,9 @@
   object-fit: cover;
   border: none;
   pointer-events: none;
-  display: block;
-}
-
-/* Keep YouTube iframe layout well above YouTube's 200x200 minimum embed threshold on mobile/narrow screens,
-   then scale down to cover the square CRT cutout edge-to-edge with zero black bars or corner shrinkage. */
-iframe.crt-video {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 360%;
-  height: 204%;
-  max-width: none;
-  transform: translate(-50%, -50%) scale(0.52);
-  transform-origin: center center;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .crt-glass {
@@ -803,8 +785,8 @@ iframe.crt-video {
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
   transform-origin: center center;
+  will-change: transform, opacity, filter;
 }
 
 .crt-no-signal {
