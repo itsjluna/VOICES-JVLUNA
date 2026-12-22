@@ -51,7 +51,7 @@ const ABOUT_QUOTES_1 = [
 
 const ABOUT_QUOTES_2 = [
   { quoteEn: 'Building the future and keeping the past alive are one and the same thing.', quoteEs: 'Construir el futuro y mantener vivo el pasado son la misma cosa.', author: 'Hideo Kojima' },
-  { quoteEn: 'Everything is art, even the scattered fragments left on a desk.', quoteEs: 'Todo es arte, incluso los fragmentos dispersos sobre un escritorio.', author: 'J Violet Luna' }
+  { quoteEn: 'The rapture of being', quoteEs: 'El éxtasis de ser', author: 'J Violet Luna' }
 ];
 
 const DEFAULT_ABOUT = {
