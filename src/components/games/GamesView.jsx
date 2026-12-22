@@ -255,6 +255,92 @@ const GamesGraphics = React.memo(function GamesGraphics({ items }) {
   );
 });
 
+const GamePlayModal = React.memo(function GamePlayModal({ game, activeTheme, onClose }) {
+  const wrapperRef = useRef(null);
+  const isItchEmbed = Boolean(game?.playEmbedUrl && /itch\.io\/embed-upload/i.test(game.playEmbedUrl));
+  const [itchScale, setItchScale] = useState(1);
+
+  useEffect(() => {
+    if (!isItchEmbed) {
+      setItchScale(1);
+      return undefined;
+    }
+    const el = wrapperRef.current;
+    if (!el) return undefined;
+
+    const NATIVE_W = 1366;
+    const NATIVE_H = 788;
+    const updateScale = () => {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const next = Math.min(rect.width / NATIVE_W, rect.height / NATIVE_H, 1);
+      setItchScale(next);
+    };
+
+    updateScale();
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateScale);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', updateScale, { passive: true });
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [isItchEmbed]);
+
+  return (
+    <motion.div
+      className="game-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      style={{
+        '--theme-p1': activeTheme.p1,
+        '--theme-p2': activeTheme.p2
+      }}
+    >
+      <motion.div
+        className="game-modal-content"
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button className="game-modal-close frutiger-button circle" onClick={onClose}>
+          <FaTimes size={20} color="#ffffff" style={{ display: 'block' }} />
+        </button>
+
+        <div ref={wrapperRef} className={`game-iframe-wrapper${isItchEmbed ? ' is-itch-embed' : ''}`}>
+          <iframe
+            className="game-iframe"
+            src={game.playEmbedUrl}
+            title={game.title}
+            frameBorder="0"
+            allow="autoplay; fullscreen; encrypted-media"
+            allowFullScreen
+            style={
+              isItchEmbed && itchScale < 0.999
+                ? {
+                    width: '1366px',
+                    height: '788px',
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: `translate(-50%, -50%) scale(${itchScale})`,
+                    transformOrigin: 'center center'
+                  }
+                : undefined
+            }
+          ></iframe>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+});
+
 function GamesView() {
   const { language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -736,39 +822,11 @@ function GamesView() {
 
       <AnimatePresence>
         {isModalOpen && activeGame.playEmbedUrl && (
-          <motion.div
-            className="game-modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsModalOpen(false)}
-            style={{
-              '--theme-p1': activeTheme.p1,
-              '--theme-p2': activeTheme.p2
-            }}
-          >
-            <motion.div
-              className="game-modal-content"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="game-modal-close frutiger-button circle" onClick={() => setIsModalOpen(false)}>
-                <FaTimes size={20} color="#ffffff" style={{ display: 'block' }} />
-              </button>
-
-              <div className="game-iframe-wrapper">
-                <iframe
-                  className="game-iframe"
-                  src={activeGame.playEmbedUrl}
-                  title={activeGame.title}
-                  frameBorder="0"
-                  allow="autoplay; fullscreen; encrypted-media"
-                ></iframe>
-              </div>
-            </motion.div>
-          </motion.div>
+          <GamePlayModal
+            game={activeGame}
+            activeTheme={activeTheme}
+            onClose={() => setIsModalOpen(false)}
+          />
         )}
       </AnimatePresence>
     </PageWrapper>
